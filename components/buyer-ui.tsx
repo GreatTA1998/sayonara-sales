@@ -2,19 +2,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { byPrice, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowSold } from "@/components/photo-listing";
+import { ItemComments } from "@/components/item-comments";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
 import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
-import { lineLoginHref, WL_KEY } from "@/components/line-oauth";
+import { LineLoginAnchor, WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
-import { notifyLine } from "@/lib/notify";
+import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
   bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
-  shopPublished, shopSlots, slotTime, takenSlots, type Store,
+  shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
 import { extHref, telHref, ytUrl } from "@/lib/sale";
 
@@ -42,7 +43,7 @@ type Props = {
 };
 const CH = {
   jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"],
-  line: ["LINE", "友だち追加してメッセージ済み", "LINE名"],
+  line: ["LINE", "メッセージ送信済み", "LINE名"],
   phone: ["電話", "メッセージ済み", "電話番号"],
   facebook: ["Facebook", "メッセージ済み", "Facebook名"],
   other: ["その他", "メッセージ済み", "お名前"],
@@ -221,10 +222,19 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     if (!next.length) { if (day) setDay(""); return; }
     if (!next.includes(day)) { setDay(next[0]); setSlot(null); }
   }, [state?.days, after, day]);
-  const freeSlots = (state?.slots || []).filter((s) => !(state?.taken?.[day] || []).includes(s));
+  const offerSlots = state?.slots || [];
+  const dayTaken = (d: string) => offerSlots.filter((s) => slotTaken(state?.taken?.[d] || [], s));
+  const dayFull = (d: string) => !!offerSlots.length && dayTaken(d).length === offerSlots.length;
+  const freeSlots = offerSlots.filter((s) => !slotTaken(state?.taken?.[day] || [], s));
   useEffect(() => {
-    if (slot && (!(state?.slots || []).includes(slot) || (state?.taken?.[day] || []).includes(slot))) setSlot(null);
+    if (slot && (!(state?.slots || []).includes(slot) || slotTaken(state?.taken?.[day] || [], slot))) setSlot(null);
   }, [state, day, slot]);
+  // If the selected date is fully booked, move to the next day with a free slot.
+  useEffect(() => {
+    if (!day || !offerSlots.length || !dayFull(day)) return;
+    const open = days.find((d) => !dayFull(d));
+    if (open && open !== day) { setDay(open); setSlot(null); }
+  }, [day, days, state?.taken, offerSlots.length]);
   const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
@@ -314,6 +324,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
       });
+      notifyOwnerRequest(shop, {
+        buyer: contactVal, items: Array.isArray(data.items) ? data.items.map(String) : [],
+        day, slot,
+      });
       setCheckout(false); setOpenId(null);
       setReceipt({ day, slot, total: data.total });
       setPicked(new Set());
@@ -333,7 +347,13 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     );
   }
 
-  if (!state) return <main className={`buy${embed ? " embed" : ""}`} aria-busy="true" />;
+  if (!state) {
+    return (
+      <main className={`buy${embed ? " embed" : ""}`} aria-busy={!err || undefined}>
+        {err ? <div className="err">{err}</div> : null}
+      </main>
+    );
+  }
 
   const soldOpen = !!open?.sold;
   const takenOpen = !!open?.taken && !soldOpen;
@@ -412,19 +432,22 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               ) : takenOpen ? (
                 <>
                   <p className="sw sold">{t("badge.booked", lang)}{open.when ? ` — ${open.when}` : ""}</p>
-                  {open.waitN ? <p className="sw">{open.waitN}人待ち</p> : null}
+                  <p className="sn">{t("wait.wanted", lang)}</p>
+                  {waiting ? (
+                    <p className="hint">{t("wait.you", lang, { n: (open.waitAs || []).findIndex((a) => myKeys.includes(a)) + 1 })}</p>
+                  ) : open.waitN ? <p className="hint">{t("wait.n", lang, { n: open.waitN })}</p> : null}
                   {err && <div className="err">{err}</div>}
                   {waiting ? (
                     <button type="button" className="cta soft" disabled={busy}
-                      onClick={() => void leaveWait(open.id)}>順番をやめる</button>
+                      onClick={() => void leaveWait(open.id)}>{t("wait.leave", lang)}</button>
                   ) : canWaitSoft ? (
                     <button type="button" className="cta go" disabled={busy}
-                      onClick={() => void joinWait(open.id)}>キャンセル待ち</button>
+                      onClick={() => void joinWait(open.id)}>{t("wait.join", lang)}</button>
                   ) : (
-                    <a className="cta line" href={lineLoginHref()}
+                    <LineLoginAnchor
                       onClick={() => { try { sessionStorage.setItem(WL_KEY, `${shop}|${open.id}`); } catch { /* */ } }}>
-                      LINEでログインして並ぶ
-                    </a>
+                      {t("wait.line", lang)}
+                    </LineLoginAnchor>
                   )}
                 </>
               ) : (
@@ -436,6 +459,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                   </button>
                 </>
               )}
+              <ItemComments shop={shop} itemId={open.id} isOwner={isMine} />
             </div>
           </div>
         </div>
@@ -450,14 +474,26 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             <h2>引き取り日程</h2>
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
-                {days.map((d) => <option key={d} value={d}>{dayLbl(d)}</option>)}
+                {days.map((d) => (
+                  <option key={d} value={d} disabled={dayFull(d)}>
+                    {dayLbl(d)}{dayFull(d) ? " 満" : ""}
+                  </option>
+                ))}
               </select></span>
               <div className="slots" role="group" aria-label="時間帯">
-                {freeSlots.map((s) => (
-                  <button key={s} type="button" aria-pressed={slot === s}
-                    className={slot === s ? "slot on" : "slot"}
-                    onClick={() => setSlot(s)}>{s}</button>
-                ))}
+                {offerSlots.map((s) => {
+                  const taken = slotTaken(state?.taken?.[day] || [], s);
+                  return (
+                    <button key={s} type="button"
+                      className={`slot${taken ? " taken" : ""}${!taken && slot === s ? " on" : ""}`}
+                      disabled={taken} aria-disabled={taken}
+                      aria-pressed={!taken && slot === s}
+                      aria-label={taken ? `${s} 予約済` : s}
+                      onClick={taken ? undefined : () => setSlot(s)}>
+                      <span className="slot-t">{s}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             {afterBlocks && after ? (
@@ -488,7 +524,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                           href={chanHref[method]}>{chanLbl[method]}</a>
                       ) : <span className="linelink">{chanLbl[method]}</span>}
                       <label className="late-check"><input type="checkbox" checked={chanOk}
-                        onChange={(e) => setChanOk(e.target.checked)} />{CH[method][1]}</label>
+                        onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
                     </div>
                     {method === "jimoty" ? (
                       <p className="hint">ジモティーから来た方は、できればジモティー上で取引を完了してください。</p>
@@ -510,7 +546,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             {method === "jimoty" && !hardLine && (
               <>
                 <p className="hint">{t("buy.lineOpt", lang)}</p>
-                <a className="cta line" href={lineLoginHref()}>{t("buy.lineLogin", lang)}</a>
+                <LineLoginAnchor>{t("buy.lineLogin", lang)}</LineLoginAnchor>
               </>
             )}
           </div>

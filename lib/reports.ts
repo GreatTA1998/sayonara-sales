@@ -1,4 +1,5 @@
 import { promises as fs } from "fs";
+import { abortAfter } from "./abort";
 import path from "path";
 import { put, get } from "@vercel/blob";
 import type { Report } from "./report-types";
@@ -67,7 +68,8 @@ function withBag<T>(fn: (b: Bag) => T | Promise<T>): Promise<T> {
 export async function listReports(): Promise<Report[]> {
   const bag = mem || await readRaw();
   mem = bag;
-  return structuredClone(bag.reports).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = typeof structuredClone === "function" ? structuredClone(bag.reports) : bag.reports.slice();
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 function kickContext(r: Report): string {
@@ -120,7 +122,7 @@ async function kickAutofix(report: Report): Promise<Pick<Report, "autofix" | "au
         screenshotUrl: report.screenshotUrl,
         createdAt: report.createdAt,
       }),
-      signal: AbortSignal.timeout(12_000),
+      signal: abortAfter(12_000),
     });
     if (!res.ok) return { autofix: "error", autofixAt: at };
     let agent: string | undefined;
