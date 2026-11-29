@@ -1,4 +1,5 @@
 /** Hard LINE Login (OAuth). Soft Jimoty/LINE names work without channel secrets. */
+import { abortAfter } from "./abort";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { SITE_URL } from "./site";
 
@@ -88,7 +89,7 @@ export async function lookupOwnedShop(uid: string): Promise<OwnedShop> {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(3500),
+        signal: abortAfter(3500),
         body: JSON.stringify({
           structuredQuery: {
             from: [{ collectionId: "shops" }],

@@ -2,7 +2,7 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import {
   getFirestore, initializeFirestore, memoryLocalCache, persistentLocalCache,
-  persistentMultipleTabManager, type Firestore,
+  persistentMultipleTabManager, type Firestore, type FirestoreSettings,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 
@@ -25,6 +25,18 @@ function appOrThrow(): FirebaseApp {
   return app;
 }
 
+/**
+ * iOS Safari / WebKit / LINE in-app: WebChannel `useFetchStreams` (SDK default)
+ * can stall ~30s before falling back. The public typings omit the flag, but
+ * the SDK honors it. Long-polling auto-detect stays on (SDK default since 9.22).
+ * Never call getFirestore() before initializeFirestore() with these settings.
+ */
+type DbSettings = FirestoreSettings & { useFetchStreams?: boolean };
+const transport: DbSettings = {
+  useFetchStreams: false,
+  experimentalAutoDetectLongPolling: true,
+};
+
 /** Multi-tab IndexedDB when possible; memory if persistence can't start. */
 export function getDb(): Firestore {
   if (db) return db;
@@ -32,10 +44,16 @@ export function getDb(): Firestore {
   try {
     db = initializeFirestore(a, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      ...transport,
     });
   } catch {
-    try { db = initializeFirestore(a, { localCache: memoryLocalCache() }); }
-    catch { db = getFirestore(a); }
+    try {
+      db = initializeFirestore(a, { localCache: memoryLocalCache(), ...transport });
+    } catch {
+      // Already initialized (HMR). Reuse — getFirestore() on a fresh app would
+      // skip the transport settings above.
+      db = getFirestore(a);
+    }
   }
   return db;
 }

@@ -1,4 +1,5 @@
 import { lookup } from "node:dns/promises";
+import { abortAfter } from "./abort";
 import { isIP } from "node:net";
 import { put } from "@vercel/blob";
 import sharp from "sharp";
@@ -58,7 +59,7 @@ async function fetchImage(raw: string) {
   let current = raw;
   for (let hop = 0; hop < 3; hop++) {
     const url = await assertPublicHttps(current);
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
+    const res = await fetch(url, { redirect: "manual", signal: abortAfter(15_000) });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
       if (!loc) throw new BlobPhotoError("Photo URL redirect is invalid", 400);
