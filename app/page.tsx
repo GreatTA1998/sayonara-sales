@@ -73,11 +73,11 @@ export default function HomePage() {
           </div>
         </div>
         <footer className="soft-promo hint">
-          Made by エルトン
-          {" · "}
-          <Link href="/privacy">{t("foot.privacy", lang)}</Link>
-          {" · "}
-          <Link href="/terms">{t("foot.terms", lang)}</Link>
+          <p className="foot-by">Made by エルトン</p>
+          <nav className="foot-legal" aria-label={t("foot.legal", lang)}>
+            <Link href="/privacy">{t("foot.privacy", lang)}</Link>
+            <Link href="/terms">{t("foot.terms", lang)}</Link>
+          </nav>
         </footer>
       </div>
       <Snack snack={snack} />

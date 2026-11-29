@@ -59,6 +59,7 @@ const S: Record<string, [string, string]> = {
   "buy.ctaN": ["引き取りを依頼 ({n})", "Request pickup ({n})"],
   "buy.lineOpt": ["任意：通知はLINEログインで", "Optional: LINE login for alerts"],
   "buy.lineLogin": ["LINEでログイン", "Log in with LINE"],
+  "buy.lineMessaged": ["メッセージ送信済み", "Messaged"],
   "badge.req": ["依頼中", "Requested"],
   "badge.booked": ["予約済", "Reserved"],
   "badge.sold": ["引取済", "Picked up"],
@@ -87,6 +88,7 @@ const S: Record<string, [string, string]> = {
   "cmt.wait": ["連投を防ぐため、少し待ってからもう一度どうぞ", "Please wait a few seconds before posting again"],
   "cmt.fail": ["送信できませんでした", "Couldn't post"],
   "cmt.load": ["コメントを読み込めませんでした", "Couldn't load comments"],
+  "foot.legal": ["法的情報", "Legal"],
   "foot.privacy": ["プライバシー", "Privacy"],
   "foot.terms": ["利用規約", "Terms"],
 };

@@ -43,7 +43,7 @@ type Props = {
 };
 const CH = {
   jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"],
-  line: ["LINE", "友だち追加してメッセージ済み", "LINE名"],
+  line: ["LINE", "メッセージ送信済み", "LINE名"],
   phone: ["電話", "メッセージ済み", "電話番号"],
   facebook: ["Facebook", "メッセージ済み", "Facebook名"],
   other: ["その他", "メッセージ済み", "お名前"],
@@ -222,10 +222,19 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     if (!next.length) { if (day) setDay(""); return; }
     if (!next.includes(day)) { setDay(next[0]); setSlot(null); }
   }, [state?.days, after, day]);
-  const freeSlots = (state?.slots || []).filter((s) => !slotTaken(state?.taken?.[day] || [], s));
+  const offerSlots = state?.slots || [];
+  const dayTaken = (d: string) => offerSlots.filter((s) => slotTaken(state?.taken?.[d] || [], s));
+  const dayFull = (d: string) => !!offerSlots.length && dayTaken(d).length === offerSlots.length;
+  const freeSlots = offerSlots.filter((s) => !slotTaken(state?.taken?.[day] || [], s));
   useEffect(() => {
     if (slot && (!(state?.slots || []).includes(slot) || slotTaken(state?.taken?.[day] || [], slot))) setSlot(null);
   }, [state, day, slot]);
+  // If the selected date is fully booked, move to the next day with a free slot.
+  useEffect(() => {
+    if (!day || !offerSlots.length || !dayFull(day)) return;
+    const open = days.find((d) => !dayFull(d));
+    if (open && open !== day) { setDay(open); setSlot(null); }
+  }, [day, days, state?.taken, offerSlots.length]);
   const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
@@ -461,14 +470,26 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             <h2>引き取り日程</h2>
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
-                {days.map((d) => <option key={d} value={d}>{dayLbl(d)}</option>)}
+                {days.map((d) => (
+                  <option key={d} value={d} disabled={dayFull(d)}>
+                    {dayLbl(d)}{dayFull(d) ? " 満" : ""}
+                  </option>
+                ))}
               </select></span>
               <div className="slots" role="group" aria-label="時間帯">
-                {freeSlots.map((s) => (
-                  <button key={s} type="button" aria-pressed={slot === s}
-                    className={slot === s ? "slot on" : "slot"}
-                    onClick={() => setSlot(s)}>{s}</button>
-                ))}
+                {offerSlots.map((s) => {
+                  const taken = slotTaken(state?.taken?.[day] || [], s);
+                  return (
+                    <button key={s} type="button"
+                      className={`slot${taken ? " taken" : ""}${!taken && slot === s ? " on" : ""}`}
+                      disabled={taken} aria-disabled={taken}
+                      aria-pressed={!taken && slot === s}
+                      aria-label={taken ? `${s} 予約済` : s}
+                      onClick={taken ? undefined : () => setSlot(s)}>
+                      <span className="slot-t">{s}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             {afterBlocks && after ? (
@@ -499,7 +520,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                           href={chanHref[method]}>{chanLbl[method]}</a>
                       ) : <span className="linelink">{chanLbl[method]}</span>}
                       <label className="late-check"><input type="checkbox" checked={chanOk}
-                        onChange={(e) => setChanOk(e.target.checked)} />{CH[method][1]}</label>
+                        onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
                     </div>
                     {method === "jimoty" ? (
                       <p className="hint">ジモティーから来た方は、できればジモティー上で取引を完了してください。</p>
