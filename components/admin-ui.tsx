@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as PtrEv } from "react";
 import { useRouter } from "next/navigation";
 import { DateField, Icon, IconBtn } from "@/components/icons";
-import { byPrice, Listings, ListingTools, Seg, useDense, usePriceDir, useShowSold, type PhotoItem } from "@/components/photo-listing";
+import { byPrice, hiddenHintKey, Listings, ListingTools, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems, type PhotoItem } from "@/components/photo-listing";
 import SquareCam from "@/components/square-cam";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { Snack, useBodyScrollLock, useMaskDismiss, useSnack } from "@/components/snack";
@@ -199,6 +199,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [priceDir, setPriceDir] = usePriceDir();
   const [dense, setDense] = useDense();
   const [showSold, setShowSold] = useShowSold();
+  const [showReserved, setShowReserved] = useShowReserved();
 
   const applySnap = useCallback((body: Store) => {
     setErr(null);
@@ -274,7 +275,13 @@ export default function ShopAdminView({ shop, name }: Props) {
     () => [...(data?.items || [])].sort(byPrice(priceDir)),
     [data?.items, priceDir],
   );
-  const listItems = showSold || !data ? items : items.filter((it) => !itemFlags(data as Store, it).taken);
+  const flagged = useMemo(
+    () => !data ? [] : items.map((it) => ({ ...it, ...itemFlags(data as Store, it) })),
+    [data, items],
+  );
+  const listItems = !data ? items : visibleItems(flagged, showSold, showReserved);
+  const hiddenHint = data && items.length > 0 && listItems.length === 0
+    ? hiddenHintKey(flagged, showSold, showReserved) : null;
   const open = useMemo(() => items.find((i) => i.id === openId) || null, [items, openId]);
   const pics = useMemo(() => {
     if (!open) return [] as string[];
@@ -1167,9 +1174,10 @@ export default function ShopAdminView({ shop, name }: Props) {
       {!empty && (
         <>
           <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
-            showSold={showSold} onShowSold={setShowSold} />
-          {items.length > 0 && listItems.length === 0 && !showSold && (
-            <p className="list-hidden-hint">{t("filter.hiddenHint", lang)}</p>
+            showSold={showSold} onShowSold={setShowSold}
+            showReserved={showReserved} onShowReserved={setShowReserved} />
+          {hiddenHint && (
+            <p className="list-hidden-hint">{t(hiddenHint, lang)}</p>
           )}
           <Listings items={listItems} dense={dense} onSelect={openDetail}
             disabledFor={(it) => deleting === it.id}
