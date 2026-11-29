@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { byPrice, isHeld, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowSold } from "@/components/photo-listing";
+import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
@@ -105,6 +105,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [priceDir, setPriceDir] = usePriceDir();
   const [dense, setDense] = useDense();
   const [showSold, setShowSold] = useShowSold();
+  const [showReserved, setShowReserved] = useShowReserved();
   const [ownedId, setOwnedId] = useState("");
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
@@ -210,7 +211,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   }, [open, checkout, viewPic]);
 
   const gridItems = [...(state?.items || [])].sort(byPrice(priceDir));
-  const listItems = showSold ? gridItems : gridItems.filter((i) => !isHeld(i));
+  const listItems = visibleItems(gridItems, showSold, showReserved);
+  const hiddenHint = listItems.length === 0 ? hiddenHintKey(gridItems, showSold, showReserved) : null;
   const pickedItems = (state?.items || []).filter((i) => picked.has(i.id) && !locked(i));
   const waitItems = (state?.items || []).filter((i) => i.waitAs?.some((a) => myKeys.includes(a)));
   const after = cartAfter(pickedItems);
@@ -411,10 +413,11 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       {err && !checkout && !open && <div className="err">{err}</div>}
       {gridItems.length > 0 && (
         <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
-          showSold={showSold} onShowSold={setShowSold} />
+          showSold={showSold} onShowSold={setShowSold}
+          showReserved={showReserved} onShowReserved={setShowReserved} />
       )}
-      {gridItems.length > 0 && listItems.length === 0 && !showSold && (
-        <p className="list-hidden-hint">{t("filter.hiddenHint", lang)}</p>
+      {hiddenHint && (
+        <p className="list-hidden-hint">{t(hiddenHint, lang)}</p>
       )}
       <Listings items={listItems} dense={dense}
         onSelect={(it) => { setErr(null); setOpenId(it.id); }}

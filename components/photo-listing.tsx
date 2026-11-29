@@ -9,11 +9,32 @@ export { byPrice, type PriceDir };
 
 const PRICE_DIR_KEY = "ss-price-dir";
 const DENSE_KEY = "ss-dense";
-/** Reserved (booked) and picked-up items — hide by default. Key kept so the preference persists. */
+/** Picked-up 引取済 — hide by default. */
 const SHOW_SOLD_KEY = "ss-show-sold";
+/** Reserved 予約済 (booked, not yet picked up) — hide by default. */
+const SHOW_RESERVED_KEY = "ss-show-reserved";
 
-/** booked 予約済 or picked_up 引取済 (taken already includes sold). */
-export const isHeld = (i: { taken?: boolean; sold?: boolean }) => !!(i.taken || i.sold);
+export const isSold = (i: { sold?: boolean }) => !!i.sold;
+/** taken includes sold, so reserved is booked only. */
+export const isReserved = (i: { taken?: boolean; sold?: boolean }) => !!i.taken && !i.sold;
+
+export function visibleItems<T extends { taken?: boolean; sold?: boolean }>(
+  items: T[], showSold: boolean, showReserved: boolean,
+): T[] {
+  return items.filter((i) => (i.sold ? showSold : i.taken ? showReserved : true));
+}
+
+/** Lang key for the empty-grid hint, or null if nothing is being filtered out. */
+export function hiddenHintKey(
+  items: { taken?: boolean; sold?: boolean }[], showSold: boolean, showReserved: boolean,
+): "filter.hiddenBoth" | "filter.hiddenSold" | "filter.hiddenReserved" | null {
+  const hidingSold = !showSold && items.some(isSold);
+  const hidingRes = !showReserved && items.some(isReserved);
+  if (hidingSold && hidingRes) return "filter.hiddenBoth";
+  if (hidingSold) return "filter.hiddenSold";
+  if (hidingRes) return "filter.hiddenReserved";
+  return null;
+}
 
 function useLS(key: string, init: string) {
   const [v, setV] = useState(init);
@@ -33,6 +54,11 @@ export function useDense(): [boolean, (on: boolean) => void] {
 
 export function useShowSold(): [boolean, (on: boolean) => void] {
   const [v, set] = useLS(SHOW_SOLD_KEY, "0");
+  return [v === "1", (on) => set(on ? "1" : "0")];
+}
+
+export function useShowReserved(): [boolean, (on: boolean) => void] {
+  const [v, set] = useLS(SHOW_RESERVED_KEY, "0");
   return [v === "1", (on) => set(on ? "1" : "0")];
 }
 
@@ -62,11 +88,12 @@ export function Seg({ label, opts, value, onPick }: {
 }
 
 export function ListingTools({
-  dir, onDir, dense, onDense, showSold, onShowSold,
+  dir, onDir, dense, onDense, showSold, onShowSold, showReserved, onShowReserved,
 }: {
   dir: PriceDir; onDir: (d: PriceDir) => void;
   dense: boolean; onDense: (on: boolean) => void;
   showSold: boolean; onShowSold: (on: boolean) => void;
+  showReserved: boolean; onShowReserved: (on: boolean) => void;
 }) {
   const lang = useLang();
   return (
@@ -75,10 +102,16 @@ export function ListingTools({
         opts={[["0", <DensIco />, t("sort.spacious", lang)], ["1", <DensIco dense />, t("sort.dense", lang)]]} />
       <Seg label={t("sort.price", lang)} value={dir} onPick={(v) => onDir(v as PriceDir)}
         opts={[["asc", t("sort.asc", lang)], ["desc", t("sort.desc", lang)]]} />
-      <label className="sold-tog">
-        <input type="checkbox" checked={showSold} onChange={(e) => onShowSold(e.target.checked)} />
-        {t("filter.sold", lang)}
-      </label>
+      <div className="sold-togs">
+        <label className="sold-tog">
+          <input type="checkbox" checked={showReserved} onChange={(e) => onShowReserved(e.target.checked)} />
+          {t("filter.reserved", lang)}
+        </label>
+        <label className="sold-tog">
+          <input type="checkbox" checked={showSold} onChange={(e) => onShowSold(e.target.checked)} />
+          {t("filter.sold", lang)}
+        </label>
+      </div>
     </div>
   );
 }
