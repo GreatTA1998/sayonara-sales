@@ -19,10 +19,14 @@ export function TimePicker({
   return (
     <div className="mask tp-mask" role="dialog" aria-modal="true" aria-label={title} {...dismiss}>
       <div className="sheet drawer tp-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-body">
         <p className="tp-title">{title}</p>
         <input className="tp-input" type="time" step={900} value={v} aria-label={title}
           onChange={(e) => setV(e.target.value)} />
+        </div>
+        <div className="sheet-actions">
         <button type="button" className="cta go" disabled={!t} onClick={() => onPick(t)}>{confirm}</button>
+        </div>
       </div>
     </div>
   );
