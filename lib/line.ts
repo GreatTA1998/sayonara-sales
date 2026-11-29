@@ -165,17 +165,44 @@ export function buildLogin(req: Request, ret: string, shop: string) {
 export const messagingToken = () => process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim() || "";
 export const lineUidOk = (to: string) => /^U[0-9a-f]{32}$/i.test(to);
 
-export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open";
+/** Public shop doc → ownerLineUid. Empty if missing, unreadable, or not a LINE uid. */
+export async function shopOwnerLineUid(shopRaw: string): Promise<string> {
+  const shop = safeShop(shopRaw);
+  if (!shop) return "";
+  const pid = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "sayonara-sales";
+  const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
+  try {
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/shops/${encodeURIComponent(shop)}${key ? `?key=${encodeURIComponent(key)}` : ""}`,
+      { cache: "no-store", signal: abortAfter(3500) },
+    );
+    if (!res.ok) return "";
+    const doc = (await res.json()) as { fields?: { ownerLineUid?: { stringValue?: string } } };
+    const uid = String(doc.fields?.ownerLineUid?.stringValue || "").trim();
+    return lineUidOk(uid) ? uid : "";
+  } catch { return ""; }
+}
+
+
+export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open" | "request";
 
 /** JP OA templates. Soft-fail callers treat skipped as ok. */
 export function linePushText(
   kind: LinePushKind,
-  p: { day?: string; slot?: string; code?: string; reason?: string } = {},
+  p: { day?: string; slot?: string; code?: string; reason?: string; buyer?: string; items?: string[]; url?: string } = {},
 ) {
   // Legacy "10:00–10:15" and custom "10:30" both read as a single HH:mm.
   const hhmm = (p.slot || "").match(/^(\d{1,2}):(\d{2})/);
   const slot = hhmm ? `${hhmm[1].padStart(2, "0")}:${hhmm[2]}` : (p.slot || "");
   const when = [p.day, slot].filter(Boolean).join(" ");
+  if (kind === "request") {
+    const buyer = (p.buyer || "").trim() || "お客さま";
+    const items = (p.items || []).map((x) => String(x).trim()).filter(Boolean);
+    const goods = !items.length ? "" : items.length === 1 ? items[0]! : `${items[0]} ほか${items.length - 1}点`;
+    const who = goods ? `${buyer} · ${goods}` : buyer;
+    const url = (p.url || "").trim();
+    return ["【サヨナラセール】新しい引き取り依頼", who, when, url].filter(Boolean).join("\n");
+  }
   if (kind === "confirm") {
     return `【サヨナラセール】受取が確定しました。\n${when}${p.code ? `\n受付コード ${p.code}` : ""}`.trim();
   }

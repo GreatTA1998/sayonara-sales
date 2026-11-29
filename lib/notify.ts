@@ -14,3 +14,15 @@ export function notifyLine(
     body: JSON.stringify({ to: uid, kind, ...p }),
   }).catch(() => { /* soft */ });
 }
+
+/** New pickup request → owner OA push. Server looks up ownerLineUid; no-ops if none. */
+export function notifyOwnerRequest(shop: string, p: {
+  buyer: string; items: string[]; day: string; slot: string;
+}) {
+  if (typeof window === "undefined" || !shop) return;
+  void fetch("/api/line/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "request", shop, ...p }),
+  }).catch(() => { /* request already succeeded */ });
+}

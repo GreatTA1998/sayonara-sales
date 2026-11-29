@@ -9,7 +9,7 @@ import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
 import { LineLoginAnchor, WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
-import { notifyLine } from "@/lib/notify";
+import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
@@ -323,6 +323,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       pushBuy({
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
+      });
+      notifyOwnerRequest(shop, {
+        buyer: contactVal, items: Array.isArray(data.items) ? data.items.map(String) : [],
+        day, slot,
       });
       setCheckout(false); setOpenId(null);
       setReceipt({ day, slot, total: data.total });
