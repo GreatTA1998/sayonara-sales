@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { byPrice, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowSold } from "@/components/photo-listing";
+import { byPrice, isHeld, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowSold } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
@@ -210,7 +210,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   }, [open, checkout, viewPic]);
 
   const gridItems = [...(state?.items || [])].sort(byPrice(priceDir));
-  const listItems = showSold ? gridItems : gridItems.filter((i) => !i.sold);
+  const listItems = showSold ? gridItems : gridItems.filter((i) => !isHeld(i));
   const pickedItems = (state?.items || []).filter((i) => picked.has(i.id) && !locked(i));
   const waitItems = (state?.items || []).filter((i) => i.waitAs?.some((a) => myKeys.includes(a)));
   const after = cartAfter(pickedItems);
@@ -413,12 +413,16 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
           showSold={showSold} onShowSold={setShowSold} />
       )}
+      {gridItems.length > 0 && listItems.length === 0 && !showSold && (
+        <p className="list-hidden-hint">{t("filter.hiddenHint", lang)}</p>
+      )}
       <Listings items={listItems} dense={dense}
         onSelect={(it) => { setErr(null); setOpenId(it.id); }}
         classNameFor={(item) => `${picked.has(item.id) ? "on" : ""}${item.sold ? " sold" : item.taken ? " booked" : item.reqN ? " req" : ""}`.trim()} />
       {open && !checkout && (
         <div className="mask drawer" role="dialog" aria-modal="true" aria-label={open.name} {...detailMask}>
           <div className="sheet drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-body">
             {openPics.length > 0 && <div className="pics">{openPics.map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" onClick={() => setViewPic(src)} />)}</div>}
             <div className="dr-side">
               <div className="sp">{money(open.price)}</div>
@@ -437,7 +441,17 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                     <p className="hint">{t("wait.you", lang, { n: (open.waitAs || []).findIndex((a) => myKeys.includes(a)) + 1 })}</p>
                   ) : open.waitN ? <p className="hint">{t("wait.n", lang, { n: open.waitN })}</p> : null}
                   {err && <div className="err">{err}</div>}
-                  {waiting ? (
+                </>
+              ) : (
+                open.reqN ? <p className="sw">{t("badge.reqN", lang, { n: open.reqN })}</p> : null
+              )}
+              <ItemComments shop={shop} itemId={open.id} isOwner={isMine} />
+            </div>
+            </div>
+            {!soldOpen && (
+              <div className="sheet-actions">
+                {takenOpen ? (
+                  waiting ? (
                     <button type="button" className="cta soft" disabled={busy}
                       onClick={() => void leaveWait(open.id)}>{t("wait.leave", lang)}</button>
                   ) : canWaitSoft ? (
@@ -448,19 +462,15 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                       onClick={() => { try { sessionStorage.setItem(WL_KEY, `${shop}|${open.id}`); } catch { /* */ } }}>
                       {t("wait.line", lang)}
                     </LineLoginAnchor>
-                  )}
-                </>
-              ) : (
-                <>
-                  {open.reqN ? <p className="sw">{t("badge.reqN", lang, { n: open.reqN })}</p> : null}
+                  )
+                ) : (
                   <button type="button" className={`cta${onOpen ? " soft" : " go"}`}
                     onClick={() => { toggle(open.id); closeDetail(); }}>
                     {onOpen ? "外す" : open.reqN ? "次に並ぶ" : "追加"}
                   </button>
-                </>
-              )}
-              <ItemComments shop={shop} itemId={open.id} isOwner={isMine} />
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -468,9 +478,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         <PhotoLightbox src={viewPic} onClose={() => setViewPic(null)} />
       )}
       {checkout && (
-        <div className="mask" role="dialog" aria-modal="true" aria-label="引き取り日程"
+        <div className="mask drawer" role="dialog" aria-modal="true" aria-label="引き取り日程"
           onClick={() => { setCheckout(false); setErr(null); }}>
-          <div className="sheet checkout" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet drawer checkout" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-body">
             <h2>引き取り日程</h2>
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
@@ -541,14 +552,17 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               )}
             </div>
             {err && <div className="err">{err}</div>}
-            <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
-              onClick={book}>{busy ? "送信中…" : "依頼を送信"}</button>
             {method === "jimoty" && !hardLine && (
               <>
                 <p className="hint">{t("buy.lineOpt", lang)}</p>
                 <LineLoginAnchor>{t("buy.lineLogin", lang)}</LineLoginAnchor>
               </>
             )}
+            </div>
+            <div className="sheet-actions">
+            <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
+              onClick={book}>{busy ? "送信中…" : "依頼を送信"}</button>
+            </div>
           </div>
         </div>
       )}

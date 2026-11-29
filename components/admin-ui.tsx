@@ -274,7 +274,7 @@ export default function ShopAdminView({ shop, name }: Props) {
     () => [...(data?.items || [])].sort(byPrice(priceDir)),
     [data?.items, priceDir],
   );
-  const listItems = showSold || !data ? items : items.filter((it) => !itemFlags(data as Store, it).sold);
+  const listItems = showSold || !data ? items : items.filter((it) => !itemFlags(data as Store, it).taken);
   const open = useMemo(() => items.find((i) => i.id === openId) || null, [items, openId]);
   const pics = useMemo(() => {
     if (!open) return [] as string[];
@@ -1168,6 +1168,9 @@ export default function ShopAdminView({ shop, name }: Props) {
         <>
           <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
             showSold={showSold} onShowSold={setShowSold} />
+          {items.length > 0 && listItems.length === 0 && !showSold && (
+            <p className="list-hidden-hint">{t("filter.hiddenHint", lang)}</p>
+          )}
           <Listings items={listItems} dense={dense} onSelect={openDetail}
             disabledFor={(it) => deleting === it.id}
             classNameFor={(it) => {
@@ -1232,9 +1235,10 @@ export default function ShopAdminView({ shop, name }: Props) {
       )}
 
       {claimOpen && (
-        <div className="mask" role="dialog" aria-modal="true" aria-label="予約詳細"
+        <div className="mask drawer" role="dialog" aria-modal="true" aria-label="予約詳細"
           onClick={closeClaim}>
-          <div className="sheet claim-sheet" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet drawer claim-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-body">
             <p className="tl-when">{dayLbl(claimOpen.day)} {slotTime(claimOpen.slot) || "—"}{claimOpen.status === "picked_up" ? " · 引取済" : ""}</p>
             {claimWho(claimOpen) ? <p className="hint">{claimWho(claimOpen)}</p> : null}
             {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: 8 }}>{methodJa(claimOpen.contactMethod)}</div> : null}
@@ -1264,6 +1268,8 @@ export default function ShopAdminView({ shop, name }: Props) {
             {data && !pane && (claimOpen.status === "requested" || claimOpen.status === "booked") ? (
               <ClaimAddItems claim={claimOpen} shop={data as Store} busy={adding} onAdd={(it, o) => void addToClaim(it, o)} />
             ) : null}
+            </div>
+            <div className="sheet-actions">
             {claimOpen.status === "requested" && pane === "decline" ? (
               <div className="decline-list" role="group" aria-label="お断り理由">
                 <p className="hint">丁寧なお断り文を選んでください</p>
@@ -1323,13 +1329,15 @@ export default function ShopAdminView({ shop, name }: Props) {
                 ) : null}
               </div>
             )}
+            </div>
           </div>
         </div>
       )}
 
       {open && (
-        <div className="mask" role="dialog" aria-modal="true" aria-label="品目を編集" {...editMask}>
-          <div className="sheet edit" onClick={(e) => { e.stopPropagation(); if (itemMenu) setItemMenu(false); }}>
+        <div className="mask drawer" role="dialog" aria-modal="true" aria-label="品目を編集" {...editMask}>
+          <div className="sheet drawer edit" onClick={(e) => { e.stopPropagation(); if (itemMenu) setItemMenu(false); }}>
+            <div className="sheet-body">
             <div className="pics">
               {pics.map((src, i) => {
                 const st = picBusy[src];
@@ -1369,6 +1377,8 @@ export default function ShopAdminView({ shop, name }: Props) {
             {openWaiters.length > 0 ? (
               <p className="sw">バックアップ {openWaiters.map((a, i) => `${i + 1}.${a}`).join(" → ")}</p>
             ) : null}
+            </div>
+            <div className="sheet-actions">
             <button type="button" className="cta soft" disabled={busyOpen}
               onClick={() => void togglePause(open)}>
               {open.paused ? "再開" : "一時停止"}
@@ -1386,6 +1396,7 @@ export default function ShopAdminView({ shop, name }: Props) {
                   </div>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>

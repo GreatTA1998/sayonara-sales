@@ -9,8 +9,11 @@ export { byPrice, type PriceDir };
 
 const PRICE_DIR_KEY = "ss-price-dir";
 const DENSE_KEY = "ss-dense";
-/** Finished pickup (picked_up) — hide by default. */
+/** Reserved (booked) and picked-up items — hide by default. Key kept so the preference persists. */
 const SHOW_SOLD_KEY = "ss-show-sold";
+
+/** booked 予約済 or picked_up 引取済 (taken already includes sold). */
+export const isHeld = (i: { taken?: boolean; sold?: boolean }) => !!(i.taken || i.sold);
 
 function useLS(key: string, init: string) {
   const [v, setV] = useState(init);
