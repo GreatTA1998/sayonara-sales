@@ -403,7 +403,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               : canOther ? "other" : null);
             setChanOk(false); setErr(null); setCheckout(true);
           }}>
-          <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg><span className="cart-n">{pickedItems.length}</span>
+          <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
       </header>
       {bioShow ? <p className="hint bio">{bioShow}</p> : null}
@@ -505,7 +505,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           <div className="sheet drawer checkout" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-body">
             <h2>{t("buy.cta", lang)}</h2>
-            {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : <>
+            {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : null}
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
                 {days.map((d) => (
@@ -581,12 +581,11 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                 <LineLoginLink>{t("buy.lineLogin", lang)}</LineLoginLink>
               </>
             )}
-            </>}
             </div>
-            {!!pickedItems.length && <div className="sheet-actions">
+            <div className="sheet-actions">
             <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
               onClick={book}>{busy ? "送信中…" : "引き取りを依頼"}</button>
-            </div>}
+            </div>
           </div>
         </div>
       )}
