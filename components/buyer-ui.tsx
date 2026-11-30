@@ -17,7 +17,7 @@ import {
   bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
-import { extHref, telHref, ytUrl } from "@/lib/sale";
+import { extHref, telHref, ytId, ytUrl } from "@/lib/sale";
 
 type Item = {
   id: string; name: string; price: number | null; note?: string;
@@ -81,6 +81,24 @@ function toBuyerState(shop: string, s: Store): State {
       };
     }),
   };
+}
+
+
+/** Lazy 内見動画: thumbnail + play, then a youtube-nocookie iframe. */
+function YtFacade({ url }: { url: string }) {
+  const id = ytId(url);
+  const [on, setOn] = useState(false);
+  if (!id) return null;
+  return on ? (
+    <iframe className="yt-facade" title="内見動画"
+      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+      allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+  ) : (
+    <button type="button" className="yt-facade" onClick={() => setOn(true)} aria-label="内見動画を再生">
+      <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
+      <span className="yt-play" />
+    </button>
+  );
 }
 
 export default function ShopBuyerView({ shop, embed, onReady }: Props) {
@@ -393,6 +411,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         </button>
       </header>
       {bioShow ? <p className="hint bio">{bioShow}</p> : null}
+      {yt ? <YtFacade url={yt} /> : null}
       {(jimotyUrl || facebookUrl || otherUrl || rule) ? (
         <p className="ext-links">
           {jimotyUrl ? (
@@ -407,7 +426,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           {otherUrl ? (otherHref ? (
             <a className="ext-link" href={otherHref} target="_blank" rel="noopener noreferrer">その他</a>
           ) : <span className="ext-link">{otherUrl}</span>) : null}
-          {/* 内見動画 temporarily hidden (SS-315); admin youtubeUrl kept. */}
         </p>
       ) : null}
       {isMine && !embed && (
