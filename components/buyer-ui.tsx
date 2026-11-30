@@ -448,7 +448,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               ) : (
                 open.reqN ? <p className="sw">{t("badge.reqN", lang, { n: open.reqN })}</p> : null
               )}
-              <ItemComments shop={shop} itemId={open.id} isOwner={isMine} />
+              <ItemComments shop={shop} itemId={open.id} isOwner={isMine} itemName={open.name} />
             </div>
             </div>
             {!soldOpen && (

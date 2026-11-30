@@ -17,7 +17,6 @@ const cfg = {
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
-let authReady: Promise<User> | null = null;
 
 function appOrThrow(): FirebaseApp {
   if (!(cfg.apiKey && cfg.projectId && cfg.appId)) throw new Error("NEXT_PUBLIC_FIREBASE_* が未設定です");
@@ -58,24 +57,36 @@ export function getDb(): Firestore {
   return db;
 }
 
-/** Soft path: anonymous Firebase Auth (UID owns shops). Display name stays Jimoty localStorage. */
-export function ensureAuth(): Promise<User> {
-  if (authReady) return authReady;
-  authReady = (async () => {
-    const { getAuth, onAuthStateChanged, signInAnonymously } = await import("firebase/auth");
-    const auth = getAuth(appOrThrow());
-    return new Promise<User>((resolve, reject) => {
-      const unsub = onAuthStateChanged(auth, async (u) => {
-        unsub();
-        try {
-          const user = u ?? (await signInAnonymously(auth)).user;
-          await user.getIdToken();
-          resolve(user);
-        } catch (e) { authReady = null; reject(e); }
-      }, (e) => { authReady = null; reject(e); });
-    });
-  })();
-  return authReady;
+/** Wait until Auth has restored any persisted session. */
+let authInit: Promise<void> | null = null;
+function authSettled() {
+  if (!authInit) {
+    authInit = (async () => {
+      const { getAuth, onAuthStateChanged } = await import("firebase/auth");
+      const auth = getAuth(appOrThrow());
+      if (typeof auth.authStateReady === "function") await auth.authStateReady();
+      else await new Promise<void>((resolve, reject) => {
+        const unsub = onAuthStateChanged(auth, () => { unsub(); resolve(); }, reject);
+      });
+    })().catch((e) => { authInit = null; throw e; });
+  }
+  return authInit;
+}
+
+/** Soft path: anonymous Firebase Auth (UID owns shops). Display name stays Jimoty localStorage.
+ *  Re-reads `auth.currentUser` on every call so a restored session cannot disagree
+ *  with a User cached from an earlier anonymous sign-in (iOS Safari). */
+export async function ensureAuth(): Promise<User> {
+  const { getAuth, signInAnonymously } = await import("firebase/auth");
+  await authSettled();
+  const auth = getAuth(appOrThrow());
+  try {
+    const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
+    await user.getIdToken();
+    return user;
+  } catch (e) {
+    throw e;
+  }
 }
 
 /** Stamp soft contact onto Auth displayName → rules see request.auth.token.name. */

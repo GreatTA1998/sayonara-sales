@@ -213,6 +213,9 @@ await testEnv.clearFirestore();
     authorUid: buyer2.uid, name: "T", text: "hi", seller: false, at: serverTimestamp(),
   }))).startsWith("DENY"));
   check("owner posts seller reply", (await post(owner, { seller: true, name: "Elton", text: "Yes!" }, "cs1")) === "ALLOW");
+  check("owner second seller reply skips cooldown", (await post(owner, { seller: true, name: "Elton", text: "OK!" }, "cs2")) === "ALLOW");
+  check("comment may include via and lineUid", (await post(buyer2, { via: "line", lineUid: "U" + "a".repeat(32) }, "cv1")) === "ALLOW");
+  check("invalid via denied", (await post(user("cbuyer3", "anonymous"), { via: "admin" })).startsWith("DENY"));
   check("unclaimed shop: nobody is seller", (await post(buyer2, { seller: true }, undefined, "10008")).startsWith("DENY"));
   check("comments cannot be edited", (await outcome(updateDoc(cref(buyer.db, "cb1"), { text: "edit" }))).startsWith("DENY"));
   check("other buyer cannot delete", (await outcome(deleteDoc(cref(buyer2.db, "cb1")))).startsWith("DENY"));

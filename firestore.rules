@@ -127,7 +127,7 @@ service cloud.firestore {
         allow read: if true;
         allow create: if signedIn()
           && exists(/databases/$(database)/documents/shops/$(shopId)/items/$(itemId))
-          && request.resource.data.keys().hasOnly(['authorUid', 'name', 'text', 'seller', 'at'])
+          && request.resource.data.keys().hasOnly(['authorUid', 'name', 'text', 'seller', 'at', 'via', 'lineUid'])
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
@@ -136,8 +136,16 @@ service cloud.firestore {
           && request.resource.data.seller is bool
           && (request.resource.data.seller == false || canAdmin(shopId))
           && request.resource.data.at == request.time
+          && (!('via' in request.resource.data)
+              || (request.resource.data.via is string
+                  && request.resource.data.via.size() <= 16
+                  && request.resource.data.via in ['line', 'jimoty', 'facebook']))
+          && (!('lineUid' in request.resource.data)
+              || (request.resource.data.lineUid is string
+                  && request.resource.data.lineUid.size() <= 40))
           && getAfter(/databases/$(database)/documents/shops/$(shopId)/commentMeta/$(request.auth.uid)).data.at == request.time
-          && (!exists(/databases/$(database)/documents/shops/$(shopId)/commentMeta/$(request.auth.uid))
+          && (request.resource.data.seller == true
+              || !exists(/databases/$(database)/documents/shops/$(shopId)/commentMeta/$(request.auth.uid))
               || get(/databases/$(database)/documents/shops/$(shopId)/commentMeta/$(request.auth.uid)).data.at
                   < request.time - duration.value(15, 's'));
         allow update: if false;
