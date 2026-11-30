@@ -17,7 +17,7 @@ import {
   bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
-import { extHref, telHref, ytId, ytUrl } from "@/lib/sale";
+import { extHref, telHref, ytUrl } from "@/lib/sale";
 
 type Item = {
   id: string; name: string; price: number | null; note?: string;
@@ -81,23 +81,6 @@ function toBuyerState(shop: string, s: Store): State {
       };
     }),
   };
-}
-
-/** Lazy 内見動画: thumbnail, then muted nocookie autoplay (iOS blocks unmuted autoplay in a new iframe). */
-function YtFacade({ url }: { url: string }) {
-  const id = ytId(url);
-  const [on, setOn] = useState(false);
-  if (!id) return null;
-  return on ? (
-    <iframe className="yt-facade" title="内見動画"
-      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1`}
-      allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
-  ) : (
-    <button type="button" className="yt-facade" onClick={() => setOn(true)} aria-label="内見動画を再生">
-      <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
-      <span className="yt-play" />
-    </button>
-  );
 }
 
 export default function ShopBuyerView({ shop, embed, onReady }: Props) {
@@ -384,9 +367,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const waiting = !!open?.waitAs?.some((a) => myKeys.includes(a));
   const openPics = open?.photos || [];
   const canWaitSoft = !!(getName() || lineName).trim() || hardLine;
-  const yt = (state?.youtubeUrl || "").trim() || ytUrl(state?.bio || "");
-  const bioShow = yt && state?.bio
-    ? state.bio.replace(yt, "").replace(/[：:]\s*$/m, "").trimEnd()
+  const videoRaw = (state?.youtubeUrl || "").trim() || ytUrl(state?.bio || "");
+  const videoHref = extHref(videoRaw);
+  const bioShow = videoRaw && state?.bio && state.bio.includes(videoRaw)
+    ? state.bio.replace(videoRaw, "").replace(/[：:]\s*$/m, "").trimEnd()
     : state?.bio;
 
   return (
@@ -407,11 +391,13 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         </button>
       </header>
       {bioShow ? <p className="hint bio">{bioShow}</p> : null}
-      {yt ? <YtFacade url={yt} /> : null}
-      {(jimotyUrl || facebookUrl || otherUrl || rule) ? (
+      {(jimotyUrl || videoHref || facebookUrl || otherUrl || rule) ? (
         <p className="ext-links">
           {jimotyUrl ? (
             <a className="ext-link" href={jimotyUrl} target="_blank" rel="noopener noreferrer">ジモティー</a>
+          ) : null}
+          {videoHref ? (
+            <a className="ext-link vid" href={videoHref} target="_blank" rel="noopener noreferrer">内見動画</a>
           ) : null}
           {rule ? <span className="ask">{rule}</span> : null}
           {facebookUrl ? (
