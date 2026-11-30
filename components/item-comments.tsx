@@ -209,7 +209,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         ) : (
           <div className="cmt-send-col">
             {msg ? <p className="err" style={{ padding: 0 }}>{msg}</p> : null}
-            <a className="cta line" href={canLineGo ? login.href : undefined}
+            <a className="cta line" href={login.href}
               aria-disabled={!canLineGo} aria-label={t("cmt.linePost", lang)}
               onClick={(e) => { if (!canLineGo) { e.preventDefault(); return; } saveDraftAndGo(); }}>
               {t("cmt.linePost", lang)}
