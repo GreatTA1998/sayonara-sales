@@ -506,7 +506,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           <div className="sheet drawer checkout" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-body">
             <h2>{t("buy.cta", lang)}</h2>
-            {!pickedItems.length ? <p className="sw">{t("buy.empty", lang)}</p> : <>
+            {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : <>
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
                 {days.map((d) => (
