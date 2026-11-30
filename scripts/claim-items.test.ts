@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { claimAddBlock, claimAddHard, hasExactName, holderStatus, searchItems } from "../lib/store";
+import { claimAddBlock, claimAddHard, claimRowThumbs, hasExactName, holderStatus, itemInitial, searchItems } from "../lib/store";
 
 const claim = { id: "c1", day: "2026-12-01", itemIds: ["a"] };
 assert.equal(claimAddBlock({ id: "a" }, claim, ""), "追加済み");
@@ -33,4 +33,30 @@ assert.equal(claimAddHard({ id: "b", claimId: "c2" }, claim, "booked"), null);
 assert.equal(claimAddHard({ id: "b", claimId: "c2" }, claim, "requested"), null);
 assert.equal(claimAddHard({ id: "b" }, claim, ""), null);
 assert.equal(claimAddHard({ id: "b", claimId: "c1" }, { id: "c1", itemIds: [] }, "picked_up"), null);
+
+assert.equal(itemInitial("Sunshine Alarm Clock"), "S");
+assert.equal(itemInitial("ニトリ ファブリックスタッキングスツール"), "ニ");
+assert.equal(itemInitial("  "), "・");
+assert.equal(itemInitial(""), "・");
+const eight = [
+  { id: "1", name: "スツール", photos: ["a.jpg"] },
+  { id: "2", name: "炊飯器", photos: ["b.jpg"] },
+  { id: "3", name: "毛布", photos: ["c.jpg"] },
+  { id: "4", name: "マウス", photos: ["d.jpg"] },
+  { id: "5", name: "デスク", photos: ["e.jpg"] },
+  { id: "6", name: "本棚", photos: ["f.jpg"] },
+  { id: "7", name: "ぬいぐるみ", photos: ["g.jpg"] },
+  { id: "8", name: "Sunshine Alarm Clock" },
+];
+const row = claimRowThumbs(eight);
+assert.equal(row.shown.length, 6);
+assert.equal(row.more, 2);
+assert.equal(row.shown[0].src, "a.jpg");
+assert.equal(row.shown[5].src, "f.jpg");
+const last = claimRowThumbs(eight).more; // 本棚 is 6th; +2 is ぬいぐるみ + Sunshine
+assert.deepEqual(claimRowThumbs([eight[7]]).shown[0], { id: "8", src: "", initial: "S" });
+assert.equal(claimRowThumbs(eight.slice(0, 3)).more, 0);
+assert.equal(claimRowThumbs([]).shown.length, 0);
+
 console.log("claim-items ok");
+
