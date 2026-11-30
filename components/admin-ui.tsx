@@ -20,7 +20,7 @@ import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
 import {
-  ELTON_SHOP, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
+  ELTON_SHOP, claimRowThumbs, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
   wardAddress as kuFull, wardStem as kuStem,
   type Store,
 } from "@/lib/store";
@@ -67,14 +67,20 @@ function claimItems(c: Claim, all: Item[]) {
 const claimWho = (c: Claim) => (c.contact && c.contact !== "LINE" && c.contact !== "ジモティー" ? c.contact : "");
 function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: string) => void }) {
   const its = claimItems(c, items), n = daysBetween(tokyoYmd(), c.day).length - 1;
+  const { shown, more } = claimRowThumbs(its);
   const soon = n === 0 ? "今日" : n === 1 ? "明日" : n > 0 && n <= 3 ? `あと${n}日` : "";
   return (
     <li>
       <button type="button" className="tl-r" onClick={() => onOpen(c.id)}>
         <span className="tl-when">{dayLbl(c.day)} {slotTime(c.slot) || "—"}{c.status === "picked_up" ? " · 引取済" : ""}
           {soon ? <span className="tl-soon">{soon}</span> : null}</span>
-        <span className="tl-goods">{its.flatMap((it) => it.photos?.[0] ? [<img key={it.id} src={it.photos[0]} alt="" />] : []).slice(0, 4)}
-          <span className="tl-sum">{[claimWho(c), its.filter((it) => !it.photos?.[0]).map(itemLabel).join("、")].filter(Boolean).join(" · ")}</span></span>
+        <span className="tl-goods">
+          {shown.map((t) => t.src
+            ? <img key={t.id} src={t.src} alt="" />
+            : <span key={t.id} className="tl-ph" aria-hidden="true">{t.initial}</span>)}
+          {more > 0 ? <span className="tl-more" aria-label={`他${more}点`}>+{more}</span> : null}
+          <span className="tl-sum">{claimWho(c)}</span>
+        </span>
       </button>
     </li>
   );

@@ -378,6 +378,28 @@ export function searchItems<T extends { name: string; note?: string }>(items: T[
   });
 }
 
+/** How many item tiles the 引き取り予定 / 依頼 overview row shows before +k. */
+export const CLAIM_ROW_THUMBS = 6;
+
+/** First grapheme for a text-only placeholder tile. */
+export function itemInitial(name?: string | null) {
+  const t = (name || "").trim() || "・";
+  return [...t][0]!;
+}
+
+/** Tiles for a claim overview row, from the same item list as the detail sheet. */
+export function claimRowThumbs<T extends { id: string; name?: string; photos?: string[] | null }>(
+  items: T[], max = CLAIM_ROW_THUMBS,
+) {
+  const tiles = items.map((it) => ({
+    id: it.id,
+    src: (it.photos && it.photos[0]) || "",
+    initial: itemInitial(it.name),
+  }));
+  const shown = tiles.slice(0, Math.max(0, max));
+  return { shown, more: Math.max(0, tiles.length - shown.length) };
+}
+
 export function shopFields(s: Store): Record<string, unknown> {
   return {
     address: s.address || "",
