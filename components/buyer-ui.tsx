@@ -153,7 +153,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   /** Own shop (ownerUid / soft pointer / LINE uid) → 出品を管理. */
   const isMine = ownedId === shop || myShop === shop
     || (!!lineUid && state?.ownerLineUid === lineUid);
-  /** Name field always shown — soft-login only on successful「依頼を送信」. */
   const contactVal = lineName.trim();
 
   useEffect(() => {
@@ -396,7 +395,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       <header className="bar">
         <span className="area">{(state.address || "").trim()}</span>
         <span className="span">{barMove}</span>
-        <button type="button" className="req"
+        <button type="button" className="req cart" aria-label={`${t("buy.cta", lang)} (${pickedItems.length})`}
           onClick={() => {
             const n = getName();
             if (n) setLineName(n);
@@ -405,9 +404,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               : canOther ? "other" : null);
             setChanOk(false); setErr(null); setCheckout(true);
           }}>
-          {pickedItems.length
-            ? t("buy.ctaN", lang, { n: pickedItems.length })
-            : t("buy.cta", lang)}
+          <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg><span className="cart-n">{pickedItems.length}</span>
         </button>
       </header>
       {bioShow ? <p className="hint bio">{bioShow}</p> : null}
@@ -492,7 +489,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                 ) : (
                   <button type="button" className={`cta${onOpen ? " soft" : " go"}`}
                     onClick={() => { toggle(open.id); closeDetail(); }}>
-                    {onOpen ? "外す" : open.reqN ? "次に並ぶ" : "追加"}
+                    {onOpen ? "外す" : open.reqN ? "次に並ぶ" : "カートに入れる"}
                   </button>
                 )}
               </div>
@@ -504,11 +501,12 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         <PhotoLightbox src={viewPic} onClose={() => setViewPic(null)} />
       )}
       {checkout && (
-        <div className="mask drawer" role="dialog" aria-modal="true" aria-label="引き取り日程"
+        <div className="mask drawer" role="dialog" aria-modal="true" aria-label={t("buy.cta", lang)}
           onClick={() => { setCheckout(false); setErr(null); }}>
           <div className="sheet drawer checkout" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-body">
-            <h2>引き取り日程</h2>
+            <h2>{t("buy.cta", lang)}</h2>
+            {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : <>
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
                 {days.map((d) => (
@@ -584,11 +582,12 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                 <LineLoginLink>{t("buy.lineLogin", lang)}</LineLoginLink>
               </>
             )}
+            </>}
             </div>
-            <div className="sheet-actions">
+            {!!pickedItems.length && <div className="sheet-actions">
             <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
-              onClick={book}>{busy ? "送信中…" : "依頼を送信"}</button>
-            </div>
+              onClick={book}>{busy ? "送信中…" : "引き取りを依頼"}</button>
+            </div>}
           </div>
         </div>
       )}
