@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSheetVisualViewport } from "@/components/snack";
 import { dayLbl } from "@/lib/days";
 import {
-  claimAddBlock, claimAddHard, hasExactName, holderStatus, priceOf, searchItems, slotTime,
+  claimAddBlock, claimAddHard, holderStatus, priceOf, searchItems, slotTime,
   type Claim, type Item, type Store,
 } from "@/lib/store";
 
@@ -16,7 +16,7 @@ function statusLbl(it: Item, hard: string | null, soft: string | null) {
   return "受付中";
 }
 
-/** Admin 依頼の品目追加: search existing (including 未掲載), or create a new unlisted item. */
+/** Admin 依頼の品目追加: matching shop items (including 未掲載), plus a last-row create. */
 export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
   claim: Pick<Claim, "id" | "day" | "itemIds">; shop: Pick<Store, "items" | "claims">; busy: boolean;
   onAdd: (it: Item, opts: { force: boolean; cancelEmpty: boolean }) => void;
@@ -37,7 +37,7 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
   }
   const shown = rows.filter((r) => r.hard !== "追加済み").slice(0, MAX);
   const name = q.trim();
-  const canCreate = !!name && !hasExactName(shop.items, name);
+  const canCreate = !!name;
   /** Confirm only when moving an item off another open request. Paused / early = one tap. */
   function pick(it: Item, soft: string | null) {
     const held = !!(it.claimId && it.claimId !== claim.id);
@@ -68,7 +68,6 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
           onChange={(e) => setQ(e.target.value)} />
         <button type="button" aria-label="閉じる" onClick={() => { setOpen(false); setQ(""); setPriceRaw(""); }}>✕</button>
       </div>
-      {name && !shown.length && !canCreate ? <p className="hint">追加できる該当品目がありません</p> : null}
       <ul className="claim-add-list">
         {shown.map(({ it, hard, soft }) => (
           <li key={it.id}>
@@ -82,7 +81,7 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
         {canCreate ? (
           <li className="claim-add-new">
             <button type="button" disabled={busy} onClick={() => void create()}>
-              ＋「{name}」を追加
+              ＋「{name}」を新規追加
             </button>
             <input type="number" min={0} inputMode="numeric" enterKeyHint="done"
               placeholder="価格（任意）" aria-label="価格（任意）" value={priceRaw}
