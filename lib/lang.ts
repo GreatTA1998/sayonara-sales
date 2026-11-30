@@ -87,8 +87,6 @@ const S: Record<string, [string, string]> = {
   "cmt.name": ["お名前", "Your name"],
   "cmt.post": ["送信", "Post"],
   "cmt.lineHint": ["返信はLINEで通知されます", "Replies are sent via LINE."],
-  "cmt.linePost": ["LINEでログインして送信", "Log in with LINE to post"],
-  "cmt.guestPost": ["ログインせずに送信（通知なし）", "Post without login (no notifications)"],
   "cmt.needName": ["通知なしで送るには、お名前を入力してください", "Enter your name to post without login."],
   "cmt.seller": ["出品者", "Seller"],
   "cmt.del": ["削除", "Delete"],
