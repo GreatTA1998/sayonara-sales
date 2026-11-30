@@ -8,7 +8,7 @@ import { PhotoLightbox } from "@/components/photo-lightbox";
 import { Snack, useBodyScrollLock, useMaskDismiss, useSnack } from "@/components/snack";
 import { TimePicker } from "@/components/time-picker";
 import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
-import { dayLbl, daysBetween, tokyoYmd } from "@/lib/days";
+import { dayLbl, tokyoYmd } from "@/lib/days";
 import { DECLINE_PRESETS, DEF_LEAD, DEF_OFF, PICKUP_SLOTS, ytUrl } from "@/lib/sale";
 import { ClaimAddItems } from "@/components/claim-add-items";
 import { SoftLoginForm } from "@/components/soft-login";
@@ -20,7 +20,7 @@ import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
 import {
-  ELTON_SHOP, claimRowThumbs, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
+  ELTON_SHOP, claimDayTally, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
   wardAddress as kuFull, wardStem as kuStem,
   type Store,
 } from "@/lib/store";
@@ -66,14 +66,16 @@ function claimItems(c: Claim, all: Item[]) {
 }
 const claimWho = (c: Claim) => (c.contact && c.contact !== "LINE" && c.contact !== "ジモティー" ? c.contact : "");
 function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: string) => void }) {
-  const its = claimItems(c, items), n = daysBetween(tokyoYmd(), c.day).length - 1;
+  const its = claimItems(c, items);
   const { shown, more } = claimRowThumbs(its);
-  const soon = n === 0 ? "今日" : n === 1 ? "明日" : n > 0 && n <= 3 ? `あと${n}日` : "";
+  const done = c.status === "picked_up";
   return (
     <li>
-      <button type="button" className="tl-r" onClick={() => onOpen(c.id)}>
-        <span className="tl-when">{dayLbl(c.day)} {slotTime(c.slot) || "—"}{c.status === "picked_up" ? " · 引取済" : ""}
-          {soon ? <span className="tl-soon">{soon}</span> : null}</span>
+      <button type="button" className={`tl-r pickup${done ? " done" : ""}`} onClick={() => onOpen(c.id)}>
+        <span className="tl-slot">
+          <span className="tl-time">{slotTime(c.slot) || "—"}</span>
+          {done ? <span className="tl-st">引取済</span> : null}
+        </span>
         <span className="tl-goods">
           {shown.map((t) => t.src
             ? <img key={t.id} src={t.src} alt="" />
@@ -991,7 +993,20 @@ export default function ShopAdminView({ shop, name }: Props) {
           )}
           {list.length > 0 && (
             <ol className="timeline">
-              {list.map((c) => <ClaimRow key={c.id} c={c} items={data?.items || []} onOpen={openClaim} />)}
+              {groupClaimsByDay(list).map((g) => {
+                const soon = claimSoon(g.day);
+                return (
+                  <li key={g.day} className="tl-group">
+                    <div className="tl-day">
+                      <span className="tl-day-d">{dayLbl(g.day)}{soon ? <span className="tl-soon">{soon}</span> : null}</span>
+                      <span className="tl-day-n">{claimDayTally(g.left, g.claims.length)}</span>
+                    </div>
+                    <ol>
+                      {g.claims.map((c) => <ClaimRow key={c.id} c={c} items={data?.items || []} onOpen={openClaim} />)}
+                    </ol>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </section>

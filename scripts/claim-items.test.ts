@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { claimAddBlock, claimAddHard, claimRowThumbs, hasExactName, holderStatus, itemInitial, searchItems } from "../lib/store";
+import { claimAddBlock, claimAddHard, claimDayTally, claimRowThumbs, claimSoon, groupClaimsByDay, hasExactName, holderStatus, itemInitial, searchItems } from "../lib/store";
 
 const claim = { id: "c1", day: "2026-12-01", itemIds: ["a"] };
 assert.equal(claimAddBlock({ id: "a" }, claim, ""), "追加済み");
@@ -58,5 +58,32 @@ assert.deepEqual(claimRowThumbs([eight[7]]).shown[0], { id: "8", src: "", initia
 assert.equal(claimRowThumbs(eight.slice(0, 3)).more, 0);
 assert.equal(claimRowThumbs([]).shown.length, 0);
 
+
+assert.equal(claimSoon("2026-11-30", "2026-11-30"), "今日");
+assert.equal(claimSoon("2026-12-01", "2026-11-30"), "明日");
+assert.equal(claimSoon("2026-12-03", "2026-11-30"), "あと3日");
+assert.equal(claimSoon("2026-12-04", "2026-11-30"), "");
+assert.equal(claimSoon("2026-11-29", "2026-11-30"), "");
+assert.equal(claimDayTally(2, 5), "残り2件");
+assert.equal(claimDayTally(5, 5), "残り5件");
+assert.equal(claimDayTally(0, 3), "3件");
+const grouped = groupClaimsByDay([
+  { day: "2026-11-30", status: "picked_up", id: "a" },
+  { day: "2026-11-30", status: "picked_up", id: "b" },
+  { day: "2026-11-30", status: "booked", id: "c" },
+  { day: "2026-11-30", status: "booked", id: "d" },
+  { day: "2026-11-30", status: "booked", id: "e" },
+  { day: "2026-12-01", status: "booked", id: "f" },
+]);
+assert.equal(grouped.length, 2);
+assert.equal(grouped[0].day, "2026-11-30");
+assert.equal(grouped[0].claims.length, 5);
+assert.equal(grouped[0].left, 3);
+assert.equal(claimDayTally(grouped[0].left, grouped[0].claims.length), "残り3件");
+assert.equal(grouped[1].day, "2026-12-01");
+assert.equal(grouped[1].left, 1);
+assert.equal(groupClaimsByDay([]).length, 0);
+
 console.log("claim-items ok");
+
 
