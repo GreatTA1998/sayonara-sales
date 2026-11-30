@@ -169,6 +169,29 @@ export const byClaimWhen = (a: { day?: unknown; slot?: unknown }, b: { day?: unk
   return ka < kb ? -1 : +(ka > kb);
 };
 
+/** 今日 / 明日 / あとN日, or "" if further out or past. */
+export function claimSoon(day: string, today = tokyoYmd()) {
+  const n = daysBetween(today, day).length - 1;
+  return n === 0 ? "今日" : n === 1 ? "明日" : n > 0 && n <= 3 ? `あと${n}日` : "";
+}
+
+/** Consecutive same-day runs. `list` should already be in byClaimWhen order. */
+export function groupClaimsByDay<T extends { day: string; status: string }>(list: T[]) {
+  const groups: { day: string; claims: T[]; left: number }[] = [];
+  for (const c of list) {
+    const last = groups[groups.length - 1];
+    if (!last || last.day !== c.day) groups.push({ day: c.day, claims: [c], left: 0 });
+    else last.claims.push(c);
+  }
+  for (const g of groups) g.left = g.claims.filter((c) => c.status !== "picked_up").length;
+  return groups;
+}
+
+/** Header tally: remaining pickups, or the group size when all are 引取済. */
+export function claimDayTally(left: number, total: number) {
+  return left > 0 ? `残り${left}件` : `${total}件`;
+}
+
 export function normalizeSlots(raw: unknown): string[] {
   if (!Array.isArray(raw)) throw new Error("時間帯が不正です");
   const out = [...new Set(raw.map(slotTime).filter(Boolean))].sort();
