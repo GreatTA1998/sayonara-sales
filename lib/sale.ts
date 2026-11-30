@@ -39,6 +39,12 @@ export const ytUrl = (s: string) => {
   return m ? m[0].replace(/[)\].,;]+$/, "") : "";
 };
 
+/** 11-char id from a watch, shorts, embed, or youtu.be URL. */
+export const ytId = (url: string) => {
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|shorts\/|watch\?(?:.*&)?v=))([\w-]{11})/i);
+  return m?.[1] || "";
+};
+
 export type PriceDir = "asc" | "desc";
 const priced = (p: number | null | undefined) => p != null;
 
