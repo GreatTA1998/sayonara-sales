@@ -139,7 +139,9 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const contactVal = lineName.trim();
 
   useEffect(() => {
-    setOpenId(null); setCheckout(false); setReceipt(null); setViewPic(null); setBusy(false); setErr(null);
+    let fromUrl = "";
+    try { fromUrl = new URLSearchParams(window.location.search).get("item") || ""; } catch { /* ignore */ }
+    setOpenId(fromUrl || null); setCheckout(false); setReceipt(null); setViewPic(null); setBusy(false); setErr(null);
     try {
       const raw = JSON.parse(localStorage.getItem(cartKey) || "[]");
       if (Array.isArray(raw)) setPicked(new Set(raw.map(String)));
@@ -148,7 +150,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       const next = toBuyerState(shop, s);
       setState(next);
       onReadyRef.current?.();
-      setOpenId((id) => (id && next.items.some((i) => i.id === id) ? id : null));
+      setOpenId((id) => {
+        const want = id || fromUrl;
+        return want && next.items.some((i) => i.id === want) ? want : null;
+      });
       setDay((d) => (d && next.days?.includes(d) ? d : (next.days?.[0] || "")));
     }, (e) => setErr(e.message || "読み込みに失敗しました"));
     const n = getName();

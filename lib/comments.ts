@@ -104,7 +104,7 @@ function sourceFields(src?: CommentSource) {
 
 export async function postComment(
   shopRaw: string, itemId: string, input: { name: string; text: string; seller: boolean; src?: CommentSource },
-): Promise<void> {
+): Promise<string> {
   const shop = parseShop(shopRaw);
   const name = input.name.trim().slice(0, NAME_MAX);
   const text = input.text.trim().slice(0, COMMENT_MAX);
@@ -137,6 +137,7 @@ export async function postComment(
     } else throw e;
   }
   stampCommentLast(shop);
+  return ref.id;
 }
 
 export async function deleteComment(shopRaw: string, itemId: string, id: string) {

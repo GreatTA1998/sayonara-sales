@@ -165,26 +165,93 @@ export function buildLogin(req: Request, ret: string, shop: string) {
 export const messagingToken = () => process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim() || "";
 export const lineUidOk = (to: string) => /^U[0-9a-f]{32}$/i.test(to);
 
+
+/** Path ids for item / comment docs (Firestore auto-ids and our `i` + alnum keys). */
+export const safeDocId = (raw: string | null | undefined) => {
+  const s = (raw || "").trim();
+  return /^[A-Za-z0-9_-]{1,80}$/.test(s) ? s : "";
+};
+
+/** Shop item deep link that opens the detail sheet. */
+export const itemPagePath = (shop: string, itemId: string) => {
+  const s = safeShop(shop), i = safeDocId(itemId);
+  return s && i ? `/s/${s}?item=${encodeURIComponent(i)}` : "";
+};
+
+export function clipComment(raw: string, n = 60) {
+  const t = String(raw || "").replace(/\s+/g, " ").trim();
+  return t.length <= n ? t : `${t.slice(0, n).trimEnd()}…`;
+}
+
+/** Idempotency key for a push. HMAC so a client cannot pre-create the log doc. */
+export const linePushLogKey = (kind: string, ...parts: string[]) =>
+  createHmac("sha256", secret()).update([kind, ...parts].join("\n")).digest("hex");
+
+function firestoreUrl(path: string) {
+  const pid = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "sayonara-sales";
+  const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
+  const segs = path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+  return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${segs}${key ? `?key=${encodeURIComponent(key)}` : ""}`;
+}
+
+function fieldsOf(raw: { fields?: Record<string, Record<string, unknown>> } | null) {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw?.fields || {})) {
+    if (!v || typeof v !== "object") continue;
+    if ("stringValue" in v) out[k] = v.stringValue;
+    else if ("booleanValue" in v) out[k] = v.booleanValue;
+    else if ("integerValue" in v) out[k] = Number(v.integerValue);
+    else if ("nullValue" in v) out[k] = null;
+  }
+  return out;
+}
+
+/** Public Firestore doc, REST. Empty object if missing. */
+export async function readPublicDoc(path: string): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(firestoreUrl(path), { cache: "no-store", signal: abortAfter(3500) });
+    if (!res.ok) return null;
+    return fieldsOf(await res.json() as { fields?: Record<string, Record<string, unknown>> });
+  } catch { return null; }
+}
+
 /** Public shop doc → ownerLineUid. Empty if missing, unreadable, or not a LINE uid. */
 export async function shopOwnerLineUid(shopRaw: string): Promise<string> {
   const shop = safeShop(shopRaw);
   if (!shop) return "";
-  const pid = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() || "sayonara-sales";
-  const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
-  try {
-    const res = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/shops/${encodeURIComponent(shop)}${key ? `?key=${encodeURIComponent(key)}` : ""}`,
-      { cache: "no-store", signal: abortAfter(3500) },
-    );
-    if (!res.ok) return "";
-    const doc = (await res.json()) as { fields?: { ownerLineUid?: { stringValue?: string } } };
-    const uid = String(doc.fields?.ownerLineUid?.stringValue || "").trim();
-    return lineUidOk(uid) ? uid : "";
-  } catch { return ""; }
+  const doc = await readPublicDoc(`shops/${shop}`);
+  const uid = String(doc?.ownerLineUid || "").trim();
+  return lineUidOk(uid) ? uid : "";
+}
+
+export type LoadedComment = {
+  name: string; text: string; seller: boolean; authorUid: string;
+  itemName: string; ownerUid: string;
+};
+
+/** Public comment + item + shop, for owner notify. Null if the comment does not exist. */
+export async function loadShopComment(shopRaw: string, itemRaw: string, commentRaw: string): Promise<LoadedComment | null> {
+  const shop = safeShop(shopRaw), itemId = safeDocId(itemRaw), commentId = safeDocId(commentRaw);
+  if (!shop || !itemId || !commentId) return null;
+  const [comment, item, shopDoc] = await Promise.all([
+    readPublicDoc(`shops/${shop}/items/${itemId}/comments/${commentId}`),
+    readPublicDoc(`shops/${shop}/items/${itemId}`),
+    readPublicDoc(`shops/${shop}`),
+  ]);
+  if (!comment) return null;
+  const text = String(comment.text || "").trim();
+  const name = String(comment.name || "").trim();
+  if (!text && !name) return null;
+  return {
+    name, text, seller: comment.seller === true,
+    authorUid: String(comment.authorUid || "").trim(),
+    itemName: String(item?.name || "").trim(),
+    ownerUid: String(shopDoc?.ownerUid || "").trim(),
+  };
 }
 
 
-export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open" | "request" | "comment_reply";
+export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open" | "request" | "comment_reply" | "comment";
 
 /** JP OA templates. Soft-fail callers treat skipped as ok. */
 export function linePushText(
@@ -214,6 +281,14 @@ export function linePushText(
     const snippet = (p.reason || "").trim();
     const url = (p.url || "").trim();
     return ["【サヨナラセール】出品者から返信がありました", item, snippet && `「${snippet}」`, url].filter(Boolean).join("\n");
+  }
+  if (kind === "comment") {
+    const name = (p.buyer || "").trim() || "お客さま";
+    const snippet = clipComment(p.reason || "");
+    const item = (p.items || []).map((x) => String(x).trim()).filter(Boolean)[0] || "";
+    const url = (p.url || "").trim();
+    const who = snippet ? `${name}：${snippet}` : name;
+    return ["【サヨナラセール】新しいコメント", who, item, url].filter(Boolean).join("\n");
   }
   const reason = (p.reason || "").trim();
   return reason || "【サヨナラセール】今回はご案内できませんでした。";

@@ -40,10 +40,16 @@ export function useLineOAuthReturn(onDone?: () => void) {
     else if (u.searchParams.get("line_ok") === "2") setErr("other");
     void applyLineSession().then((s) => {
       if (dirty) cleanUrl();
-      // Only remap on LINE OAuth return — never yank open unclaimed /admin (claim URL).
+      // Only remap on LINE OAuth return — never yank open unclaimed /admin (claim URL),
+      // and never leave a listing the user is commenting on (?item= or a preserved draft).
       const id = s?.shop || getId();
       const m = window.location.pathname.match(/^\/s\/([^/]+)(\/admin)?/);
-      if (dirty && id && m?.[1] && m[1] !== id) {
+      let keepListing = false;
+      try {
+        const here = new URL(window.location.href);
+        keepListing = here.searchParams.has("item") || !!sessionStorage.getItem("ss-cmt-draft");
+      } catch { /* ignore */ }
+      if (dirty && id && m?.[1] && m[1] !== id && !keepListing) {
         window.location.replace(m[2] ? `/s/${id}/admin` : `/s/${id}`);
         return;
       }

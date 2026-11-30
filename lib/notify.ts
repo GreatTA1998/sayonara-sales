@@ -26,3 +26,15 @@ export function notifyOwnerRequest(shop: string, p: {
     body: JSON.stringify({ kind: "request", shop, ...p }),
   }).catch(() => { /* request already succeeded */ });
 }
+
+/** Buyer comment → owner OA push. Server loads the comment and ownerLineUid; client cannot pick the dest. */
+export function notifyOwnerComment(shop: string, p: { itemId: string; commentId: string }) {
+  const item = (p.itemId || "").trim();
+  const comment = (p.commentId || "").trim();
+  if (typeof window === "undefined" || !shop || !item || !comment) return;
+  void fetch("/api/line/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "comment", shop, item, comment }),
+  }).catch(() => { /* comment already saved */ });
+}
