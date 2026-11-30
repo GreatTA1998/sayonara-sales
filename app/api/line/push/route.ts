@@ -8,7 +8,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const KINDS = new Set<LinePushKind>(["confirm", "decline", "reschedule", "waitlist", "wait_open", "request"]);
+const KINDS = new Set<LinePushKind>(["confirm", "decline", "reschedule", "waitlist", "wait_open", "request", "comment_reply"]);
 
 function textParams(body: Record<string, unknown>) {
   const dayRaw = String(body.day || "").trim();

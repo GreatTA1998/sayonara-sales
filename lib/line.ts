@@ -184,7 +184,7 @@ export async function shopOwnerLineUid(shopRaw: string): Promise<string> {
 }
 
 
-export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open" | "request";
+export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "wait_open" | "request" | "comment_reply";
 
 /** JP OA templates. Soft-fail callers treat skipped as ok. */
 export function linePushText(
@@ -209,6 +209,12 @@ export function linePushText(
   if (kind === "reschedule") return `【サヨナラセール】受取日程が変更されました。\n${when}`.trim();
   if (kind === "waitlist") return "【サヨナラセール】キャンセル待ちに登録しました。空きが出たらお知らせします。";
   if (kind === "wait_open") return "【サヨナラセール】キャンセルが出ました。ショップページでご確認ください。";
+  if (kind === "comment_reply") {
+    const item = (p.items || []).map((x) => String(x).trim()).filter(Boolean)[0] || "";
+    const snippet = (p.reason || "").trim();
+    const url = (p.url || "").trim();
+    return ["【サヨナラセール】出品者から返信がありました", item, snippet && `「${snippet}」`, url].filter(Boolean).join("\n");
+  }
   const reason = (p.reason || "").trim();
   return reason || "【サヨナラセール】今回はご案内できませんでした。";
 }

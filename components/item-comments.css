@@ -6,7 +6,7 @@
 .cmt-meta{display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-muted)}
 .cmt-meta b{font-size:var(--t-sm);color:var(--c);font-weight:var(--fw-bold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmt-tag{flex:0 0 auto;padding:1px 6px;border-radius:999px;background:var(--c-go);color:var(--c);font-size:var(--t-xs);font-weight:var(--fw-bold)}
-.cmt-del{margin-left:auto;padding:0 2px;border:0;background:transparent;color:var(--c-muted);font-size:var(--t-xs);text-decoration:underline;cursor:pointer}
+.cmt-via{flex:0 0 auto;padding:1px 5px;border-radius:999px;font-size:var(--t-xs);font-weight:var(--fw-bold);line-height:1.2}.cmt-via.line{background:#06c755;color:#fff}.cmt-via.jimoty,.cmt-via.facebook{background:#ececec;color:var(--c-muted)}.cmt-del{margin-left:auto;padding:0 2px;border:0;background:transparent;color:var(--c-muted);font-size:var(--t-xs);text-decoration:underline;cursor:pointer}
 .cmt-txt{margin:2px 0 0;font-size:var(--t-sm);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}
 .cmt-form{display:flex;flex-direction:column;gap:6px}
 .cmt-form input,.cmt-form textarea{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;font-size:var(--t-base)}

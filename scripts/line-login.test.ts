@@ -1,7 +1,7 @@
 /** LINE login: signed state (cookie-independent) + server-side owned-shop lookup. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildLogin, lookupOwnedShop, readState, signState } from "../lib/line";
+import { buildLogin, linePushText, lookupOwnedShop, readState, signState } from "../lib/line";
 
 process.env.LINE_CHANNEL_SECRET = "test-secret";
 process.env.LINE_CHANNEL_ID = "123";
@@ -68,4 +68,17 @@ test("pre-signed login URL goes straight to LINE with auto login left enabled", 
   const st = readState(u.searchParams.get("state"));
   assert.equal(st?.n, nonce);
   assert.equal(st?.ret, "/s/elton/admin");
+});
+
+test("comment reply OA template includes item, snippet and url", () => {
+  const text = linePushText("comment_reply", {
+    items: ["Loop Dream Ear Plugs"],
+    reason: "OK!",
+    url: "https://sayonara.tokyo/s/elton",
+  });
+  assert.equal(
+    text,
+    "【サヨナラセール】出品者から返信がありました\nLoop Dream Ear Plugs\n「OK!」\nhttps://sayonara.tokyo/s/elton",
+  );
+  assert.equal(linePushText("comment_reply", {}), "【サヨナラセール】出品者から返信がありました");
 });

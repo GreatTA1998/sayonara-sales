@@ -3,20 +3,38 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import "./item-comments.css";
 import { ensureAuth } from "@/lib/fb";
 import {
-  COMMENT_COOLDOWN_S, COMMENT_MAX, deleteComment, listenComments, NAME_MAX, postComment, type Comment,
+  COMMENT_MAX, NAME_MAX, commentFail, commentWaitMs, deleteComment, listenComments,
+  postComment, type Comment, type CommentVia,
 } from "@/lib/comments";
 import { t, useLang } from "@/lib/lang";
-import { getName, subscribeAuth } from "@/lib/shop";
+import { getFacebookName, getJimotyName, getLineUid, getName, subscribeAuth } from "@/lib/shop";
+import { notifyLine } from "@/lib/notify";
 
 const NAME_KEY = "ss-cmt-name";
 const readName = () => { try { return localStorage.getItem(NAME_KEY) || ""; } catch { return ""; } };
+
+const VIA_LBL: Record<CommentVia, [string, string]> = {
+  line: ["LINE", "LINE"],
+  jimoty: ["ジモティー", "Jimoty"],
+  facebook: ["Facebook", "Facebook"],
+};
+
+function currentSource() {
+  const lineUid = (getLineUid() || "").trim();
+  if (lineUid) return { via: "line" as const, lineUid };
+  if (getJimotyName()) return { via: "jimoty" as const };
+  if (getFacebookName()) return { via: "facebook" as const };
+  return {};
+}
 
 /**
  * Public Q&A under an item. Signed-in (soft/LINE name) posts as that name; others type
  * a name (anonymous Firebase auth + per-uid cooldown in rules). Owner replies carry the
  * seller tag, which rules only accept from the shop admin.
  */
-export function ItemComments({ shop, itemId, isOwner }: { shop: string; itemId: string; isOwner: boolean }) {
+export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
+  shop: string; itemId: string; isOwner: boolean; itemName?: string;
+}) {
   const lang = useLang();
   const known = useSyncExternalStore(subscribeAuth, getName, () => "");
   const [rows, setRows] = useState<Comment[] | null>(null);
@@ -25,7 +43,6 @@ export function ItemComments({ shop, itemId, isOwner }: { shop: string; itemId: 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const [last, setLast] = useState(0);
 
   useEffect(() => { setGuest(readName()); }, []);
   useEffect(() => {
@@ -42,21 +59,42 @@ export function ItemComments({ shop, itemId, isOwner }: { shop: string; itemId: 
   const name = (known || guest).trim();
   const can = !!name && !!text.trim() && !busy;
 
+  function failMsg(e: unknown) {
+    const { key, code } = commentFail(e);
+    const base = t(key, lang);
+    return code ? `${base}（${code}）` : base;
+  }
+
   async function send() {
     if (!can) return;
-    if (Date.now() - last < COMMENT_COOLDOWN_S * 1000) { setMsg(t("cmt.wait", lang)); return; }
+    if (!isOwner && commentWaitMs(shop) > 0) { setMsg(t("cmt.wait", lang)); return; }
     setBusy(true); setMsg("");
     try {
-      await postComment(shop, itemId, { name, text, seller: isOwner });
+      await postComment(shop, itemId, { name, text, seller: isOwner, src: currentSource() });
+      if (isOwner) notifyCommenters(rows || [], text);
       if (!known) { try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ } }
-      setText(""); setLast(Date.now());
-    } catch { setMsg(t("cmt.fail", lang)); }
-    finally { setBusy(false); }
+      setText("");
+    } catch (e) {
+      setMsg(failMsg(e));
+    } finally { setBusy(false); }
+  }
+
+  function notifyCommenters(list: Comment[], reply: string) {
+    const seen = new Set<string>();
+    const snippet = reply.trim().slice(0, 80);
+    const url = typeof window !== "undefined" ? `${window.location.origin}/s/${shop}` : "";
+    for (const c of list) {
+      if (c.seller) continue;
+      const to = (c.lineUid || "").trim();
+      if (!to || seen.has(to)) continue;
+      seen.add(to);
+      notifyLine(to, "comment_reply", { items: itemName ? [itemName] : [], reason: snippet, url });
+    }
   }
 
   async function del(id: string) {
     if (!window.confirm(t("cmt.delAsk", lang))) return;
-    try { await deleteComment(shop, itemId, id); } catch { setMsg(t("cmt.fail", lang)); }
+    try { await deleteComment(shop, itemId, id); } catch (e) { setMsg(failMsg(e)); }
   }
 
   const when = (ms: number) =>
@@ -74,6 +112,11 @@ export function ItemComments({ shop, itemId, isOwner }: { shop: string; itemId: 
               <div className="cmt-meta">
                 <b>{c.name}</b>
                 {c.seller ? <span className="cmt-tag">{t("cmt.seller", lang)}</span> : null}
+                {c.via && !c.seller ? (
+                  <span className={`cmt-via ${c.via}`} title={VIA_LBL[c.via][lang === "ja" ? 0 : 1]}>
+                    {VIA_LBL[c.via][lang === "ja" ? 0 : 1]}
+                  </span>
+                ) : null}
                 <span>{when(c.at)}</span>
                 {isOwner || (uid && c.authorUid === uid) ? (
                   <button type="button" className="cmt-del" onClick={() => void del(c.id)}>{t("cmt.del", lang)}</button>
