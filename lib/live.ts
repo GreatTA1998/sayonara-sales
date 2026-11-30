@@ -385,6 +385,33 @@ export async function addClaimItems(
   });
 }
 
+/**
+ * Create an unlisted (paused) item and attach it to an open request in one
+ * transaction, so a walk-in extra purchase can be recorded without a public listing.
+ * The item is bound with claimId; booked requests therefore read as 予約済.
+ */
+export async function addNewItemToClaim(
+  shop: string, claimId: string, fields: { name: string; price: number | null }, db = getDb(),
+): Promise<Item> {
+  const name = String(fields.name || "").trim();
+  if (!name) throw new Error("名前を入力してください");
+  if (name.length > 80) throw new Error("名前が長すぎます");
+  const price = priceOf(fields.price);
+  const id = uid("i");
+  const cref = doc(db, "shops", shop, "claims", claimId);
+  const iref = doc(db, "shops", shop, "items", id);
+  return runTransaction(db, async (tx) => {
+    const csnap = await tx.get(cref);
+    const c = csnap.data();
+    if (!csnap.exists() || !c || !["requested", "booked"].includes(String(c.status))) throw new Error("No claim");
+    const cur: string[] = Array.isArray(c.itemIds) ? c.itemIds.map(String) : [];
+    const item: Item = { id, name, price, paused: true, claimId };
+    tx.set(iref, itemFields(item, Date.now()));
+    tx.update(cref, { itemIds: [...cur, id] });
+    return item;
+  });
+}
+
 /** Admin mutations — same action surface as old /api/admin. */
 export async function adminAct(shopRaw: string, body: Record<string, unknown>): Promise<unknown> {
   const shop = parseShop(shopRaw);
@@ -608,6 +635,8 @@ export async function adminAct(shopRaw: string, body: Record<string, unknown>): 
     case "addItems":
       if (!Array.isArray(body.itemIds)) throw new Error("品目を選んでください");
       return addClaimItems(shop, String(body.id), body.itemIds.map(String), { force: !!body.force, cancelEmpty: !!body.cancelEmpty });
+    case "addNewItem":
+      return addNewItemToClaim(shop, String(body.id), { name: String(body.name || ""), price: priceOf(body.price) });
     case "promote":
       return promoteBackup(shop, String(body.id), user.uid);
     case "reschedule": {

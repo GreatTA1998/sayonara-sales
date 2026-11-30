@@ -17,7 +17,7 @@ const env = await initializeTestEnvironment({
   projectId: "demo-sayonara",
   firestore: { host, port: +port, rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8") },
 });
-const { addClaimItems } = await import("../lib/live");
+const { addClaimItems, addNewItemToClaim } = await import("../lib/live");
 const owner = env.authenticatedContext("owner-1", { firebase: { sign_in_provider: "anonymous" } }).firestore();
 const S = "elton"; // any signed-in user administers elton
 const ref = (...p: string[]) => doc(owner, "shops", S, ...p);
@@ -60,6 +60,38 @@ assert.equal((await getDoc(ref("items", "solo"))).data()!.claimId, "mine");
 await rejects(addClaimItems(S, "mine", ["paused"], {}, owner as never), /一時停止中/);
 await addClaimItems(S, "mine", ["paused"], { force: true }, owner as never);
 assert.ok((await getDoc(ref("claims", "mine"))).data()!.itemIds.includes("paused"));
+
+// New unlisted item attached to a booked request (walk-in extra).
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const fs = ctx.firestore();
+  await setDoc(doc(fs, "shops", "12345"), { address: "目黒区", published: true, ownerUid: "owner-1" });
+  await setDoc(doc(fs, "shops", "12345", "claims", "walk"), {
+    code: "WALK", day: "2026-12-04", slot: "11:00", itemIds: ["rack"], status: "booked",
+    contact: "k", buyerUid: "bk",
+  });
+  await setDoc(doc(fs, "shops", "12345", "items", "rack"), { name: "ラック", price: 200, claimId: "walk" });
+});
+const T = "12345";
+const tref = (...p: string[]) => doc(owner, "shops", T, ...p);
+const created = await addNewItemToClaim(T, "walk", { name: "おまけ皿", price: 100 }, owner as never);
+assert.equal(created.name, "おまけ皿");
+assert.equal(created.price, 100);
+assert.equal(created.paused, true);
+assert.equal(created.claimId, "walk");
+const walk = (await getDoc(tref("claims", "walk"))).data()!;
+assert.deepEqual(walk.itemIds, ["rack", created.id]);
+assert.equal(walk.status, "booked");
+const row = (await getDoc(tref("items", created.id))).data()!;
+assert.equal(row.claimId, "walk");
+assert.equal(row.paused, true);
+assert.equal(row.price, 100);
+// Stranger on an owned shop cannot create+attach.
+const stranger = env.authenticatedContext("intruder-2", { firebase: { sign_in_provider: "anonymous" } }).firestore();
+await assert.rejects(
+  addNewItemToClaim(T, "walk", { name: "盗み", price: 1 }, stranger as never),
+);
+// Empty name rejected
+await assert.rejects(addNewItemToClaim(T, "walk", { name: "  ", price: null }, owner as never), /名前/);
 
 await env.cleanup();
 console.log("claim-move ok");

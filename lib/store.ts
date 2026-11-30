@@ -362,6 +362,12 @@ export const holderStatus = (s: Pick<Store, "claims">, item: Pick<Item, "claimId
   (item.claimId && s.claims.find((c) => c.id === item.claimId)?.status) || "";
 
 const fold = (v: string) => v.normalize("NFKC").toLowerCase();
+export const foldName = (v: string) => fold(v.trim());
+/** True when an item's name equals q (NFKC, case-insensitive). */
+export function hasExactName<T extends { name: string }>(items: T[], q: string): boolean {
+  const n = foldName(q);
+  return !!n && items.some((it) => foldName(it.name) === n);
+}
 /** Admin 品目検索: every space-separated token must appear in name or note. */
 export function searchItems<T extends { name: string; note?: string }>(items: T[], q: string): T[] {
   const toks = fold(q).split(/\s+/).filter(Boolean);

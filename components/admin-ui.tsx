@@ -839,6 +839,18 @@ export default function ShopAdminView({ shop, name }: Props) {
       show(e instanceof Error ? e.message : "失敗しました", "err");
     } finally { setAdding(false); }
   }
+  async function createOnClaim(draft: { name: string; price: number | null }) {
+    if (!claimOpen || adding) return;
+    setAdding(true);
+    try {
+      const created = await adminAct(shop, { action: "addNewItem", id: claimOpen.id, name: draft.name, price: draft.price }) as Item;
+      setKeep((k) => (k.includes(created.id) ? k : [...k, created.id]));
+      show(`${itemLabel(created)}を追加しました`, "ok");
+    } catch (e) {
+      show(e instanceof Error ? e.message : "失敗しました", "err");
+      throw e;
+    } finally { setAdding(false); }
+  }
   /** Book the next back-up of a cancelled claim. The snapshot brings the new 引き取り予定 row. */
   function promote(c: Claim, winner: Waiter) {
     void adminAct(shop, { action: "promote", id: c.id }).then((r) => {
@@ -1273,8 +1285,12 @@ export default function ShopAdminView({ shop, name }: Props) {
                 </li>
               ))}
             </ul>
+            {claimList.some((it) => it.price != null) ? (
+              <p className="claim-total">合計 ¥{claimList.reduce((n, it) => n + (it.price ?? 0), 0).toLocaleString("ja-JP")}</p>
+            ) : null}
             {data && !pane && (claimOpen.status === "requested" || claimOpen.status === "booked") ? (
-              <ClaimAddItems claim={claimOpen} shop={data as Store} busy={adding} onAdd={(it, o) => void addToClaim(it, o)} />
+              <ClaimAddItems claim={claimOpen} shop={data as Store} busy={adding}
+                onAdd={(it, o) => void addToClaim(it, o)} onCreate={createOnClaim} />
             ) : null}
             </div>
             <div className="sheet-actions">
