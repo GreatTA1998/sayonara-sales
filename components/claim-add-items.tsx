@@ -16,13 +16,14 @@ function statusLbl(it: Item, hard: string | null, soft: string | null) {
   return "受付中";
 }
 
-/** Admin 依頼の品目追加: matching shop items (including 未掲載), plus a last-row create. */
-export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
+/** Focused add mode: search + pinned create row, matches below. */
+export function ClaimAddItems({ claim, shop, busy, open, onOpenChange, onAdd, onCreate }: {
   claim: Pick<Claim, "id" | "day" | "itemIds">; shop: Pick<Store, "items" | "claims">; busy: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onAdd: (it: Item, opts: { force: boolean; cancelEmpty: boolean }) => void;
   onCreate: (draft: { name: string; price: number | null }) => void | Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [priceRaw, setPriceRaw] = useState("");
   useSheetVisualViewport(open, ".sheet.drawer.claim-sheet");
@@ -33,7 +34,7 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
     })
   ), [shop, claim, q]);
   if (!open) {
-    return <button type="button" className="claim-add-open" onClick={() => setOpen(true)}>＋ 品目を追加</button>;
+    return <button type="button" className="claim-add-open" onClick={() => onOpenChange(true)}>＋ 品目を追加</button>;
   }
   const shown = rows.filter((r) => r.hard !== "追加済み").slice(0, MAX);
   const name = q.trim();
@@ -60,14 +61,31 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
     setQ("");
     setPriceRaw("");
   }
+  function close() {
+    onOpenChange(false);
+    setQ("");
+    setPriceRaw("");
+  }
   return (
     <div className="claim-add" role="group" aria-label="品目を追加">
       <div className="claim-add-bar">
         <input type="search" value={q} autoFocus placeholder="品目名で検索" aria-label="品目名で検索"
           autoComplete="off" enterKeyHint="search"
-          onChange={(e) => setQ(e.target.value)} />
-        <button type="button" aria-label="閉じる" onClick={() => { setOpen(false); setQ(""); setPriceRaw(""); }}>✕</button>
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }} />
+        <button type="button" aria-label="閉じる" onClick={close}>✕</button>
       </div>
+      {canCreate ? (
+        <div className="claim-add-new">
+          <button type="button" disabled={busy} onClick={() => void create()}>
+            ＋「{name}」を新規追加
+          </button>
+          <input type="number" min={0} inputMode="numeric" enterKeyHint="done"
+            placeholder="価格" aria-label="価格（任意）" value={priceRaw}
+            onChange={(e) => setPriceRaw(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }} />
+        </div>
+      ) : null}
       <ul className="claim-add-list">
         {shown.map(({ it, hard, soft }) => (
           <li key={it.id}>
@@ -78,17 +96,6 @@ export function ClaimAddItems({ claim, shop, busy, onAdd, onCreate }: {
             </button>
           </li>
         ))}
-        {canCreate ? (
-          <li className="claim-add-new">
-            <button type="button" disabled={busy} onClick={() => void create()}>
-              ＋「{name}」を新規追加
-            </button>
-            <input type="number" min={0} inputMode="numeric" enterKeyHint="done"
-              placeholder="価格（任意）" aria-label="価格（任意）" value={priceRaw}
-              onChange={(e) => setPriceRaw(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }} />
-          </li>
-        ) : null}
       </ul>
     </div>
   );

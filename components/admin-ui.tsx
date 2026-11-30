@@ -138,6 +138,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [itemMenu, setItemMenu] = useState(false);
   const [viewPic, setViewPic] = useState<string | null>(null);
   const [claimId, setClaimId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   /** Claim sheet subpane: polite decline presets or 日程変更 stub. */
   const [pane, setPane] = useState<null | "decline" | "resched">(null);
   const [rsDay, setRsDay] = useState("");
@@ -822,9 +823,9 @@ export default function ShopAdminView({ shop, name }: Props) {
   }
   function openClaim(id: string) {
     const c = (data?.claims || []).find((x) => x.id === id);
-    setPane(null); setRsOk(false); setKeep(c ? [...c.itemIds] : []); setClaimId(id);
+    setPane(null); setAddOpen(false); setRsOk(false); setKeep(c ? [...c.itemIds] : []); setClaimId(id);
   }
-  function closeClaim() { setPane(null); setRsOk(false); setKeep([]); setClaimId(null); }
+  function closeClaim() { setPane(null); setAddOpen(false); setRsOk(false); setKeep([]); setClaimId(null); }
   function openResched(c: Claim) {
     setRsDay(c.day || rsDays[0] || "");
     setRsSlot(slotTime(c.slot) || null); setRsOk(false); setPane("resched");
@@ -1263,8 +1264,12 @@ export default function ShopAdminView({ shop, name }: Props) {
       {claimOpen && (
         <div className="mask drawer" role="dialog" aria-modal="true" aria-label="予約詳細"
           onClick={closeClaim}>
-          <div className="sheet drawer claim-sheet" onClick={(e) => e.stopPropagation()}>
+          <div className={`sheet drawer claim-sheet${addOpen ? " add-mode" : ""}`} onClick={(e) => e.stopPropagation()}>
             <div className="sheet-body">
+            {addOpen ? (
+              <p className="tl-when claim-add-ctx">{dayLbl(claimOpen.day)} {slotTime(claimOpen.slot) || "—"}{claimWho(claimOpen) ? ` · ${claimWho(claimOpen)}` : ""}</p>
+            ) : (
+              <>
             <p className="tl-when">{dayLbl(claimOpen.day)} {slotTime(claimOpen.slot) || "—"}{claimOpen.status === "picked_up" ? " · 引取済" : ""}</p>
             {claimWho(claimOpen) ? <p className="hint">{claimWho(claimOpen)}</p> : null}
             {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: 8 }}>{methodJa(claimOpen.contactMethod)}</div> : null}
@@ -1294,11 +1299,15 @@ export default function ShopAdminView({ shop, name }: Props) {
             {claimList.some((it) => it.price != null) ? (
               <p className="claim-total">合計 ¥{claimList.reduce((n, it) => n + (it.price ?? 0), 0).toLocaleString("ja-JP")}</p>
             ) : null}
+              </>
+            )}
             {data && !pane && (claimOpen.status === "requested" || claimOpen.status === "booked") ? (
               <ClaimAddItems claim={claimOpen} shop={data as Store} busy={adding}
+                open={addOpen} onOpenChange={setAddOpen}
                 onAdd={(it, o) => void addToClaim(it, o)} onCreate={createOnClaim} />
             ) : null}
             </div>
+            {!addOpen ? (
             <div className="sheet-actions">
             {claimOpen.status === "requested" && pane === "decline" ? (
               <div className="decline-list" role="group" aria-label="お断り理由">
@@ -1360,6 +1369,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               </div>
             )}
             </div>
+            ) : null}
           </div>
         </div>
       )}
