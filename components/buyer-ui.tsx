@@ -83,16 +83,15 @@ function toBuyerState(shop: string, s: Store): State {
   };
 }
 
-
-/** Lazy 内見動画: thumbnail + play, then a youtube-nocookie iframe. */
+/** Lazy 内見動画: thumbnail, then muted nocookie autoplay (iOS blocks unmuted autoplay in a new iframe). */
 function YtFacade({ url }: { url: string }) {
   const id = ytId(url);
   const [on, setOn] = useState(false);
   if (!id) return null;
   return on ? (
     <iframe className="yt-facade" title="内見動画"
-      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
-      allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1`}
+      allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
   ) : (
     <button type="button" className="yt-facade" onClick={() => setOn(true)} aria-label="内見動画を再生">
       <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
