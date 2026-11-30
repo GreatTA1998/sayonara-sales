@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { t, useLang } from "@/lib/lang";
 import { applyLineSession, getId, getLineUid } from "@/lib/shop";
 
@@ -136,34 +136,26 @@ export function useLineLoginLink(ret?: string) {
   };
 }
 
-/** `<a>` login button for call sites that style/label it themselves. */
-export function LineLoginAnchor({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  const l = useLineLoginLink();
-  return <a className="cta line" href={l.href} onClick={() => { l.onClick(); onClick?.(); }}>{children}</a>;
-}
-
 /** Pending waitlist join after OAuth (shop|itemId). */
 export const WL_KEY = "ss-wl";
 /** Pending shop claim after OAuth (shop id). */
 export const CLAIM_KEY = "ss-claim";
 
 /** Hard login. Needs LINE_CHANNEL_ID/SECRET on Vercel; else ?line_err=config. */
-export function LineLoginLink({ onNavigate, ret }: { onNavigate?: () => void; ret?: string } = {}) {
+export function LineLoginLink({
+  onNavigate, ret, children,
+}: { onNavigate?: () => void; ret?: string; children?: ReactNode } = {}) {
   const l = useLineLoginLink(ret);
   return (
     <a className="cta line" href={l.href}
-      onClick={() => { l.onClick(); onNavigate?.(); }}>LINEでログイン</a>
+      onClick={() => { l.onClick(); onNavigate?.(); }}>{children ?? "LINEでログイン"}</a>
   );
 }
 
-/**
- * Login's 「または」 + 「LINEでログイン」 + hint. Shared with the comment composer
- * so name-vs-LINE is the same choice in both places.
- */
+/** Shared 「または」 + LINE login + hint (account login and comment composer). */
 export function LineOrLogin({
   hint, ret, onNavigate,
 }: {
-  /** Defaults to login.hint. Pass a comment-specific hint when used under an item. */
   hint?: string;
   ret?: string;
   onNavigate?: () => void;
