@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./item-comments.css";
-import { useLineLoginLink } from "@/components/line-oauth";
+import { LineOrLogin } from "@/components/line-oauth";
 import { ensureAuth } from "@/lib/fb";
 import {
   COMMENT_MAX, NAME_MAX, commentFail, commentWaitMs, deleteComment, listenComments,
@@ -49,7 +49,7 @@ function currentSource() {
 
 /**
  * Public Q&A under an item. LINE login is the primary path so commenters can be
- * notified of seller replies. A quiet guest send remains for Jimoty buyers.
+ * notified of seller replies. Name vs LINE uses the same または block as login.
  */
 export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   shop: string; itemId: string; isOwner: boolean; itemName?: string;
@@ -57,15 +57,16 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   const lang = useLang();
   const known = useSyncExternalStore(subscribeAuth, getName, () => "");
   const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
-  const login = useLineLoginLink(`/s/${shop}?item=${encodeURIComponent(itemId)}`);
+  const ret = `/s/${shop}?item=${encodeURIComponent(itemId)}`;
   const [rows, setRows] = useState<Comment[] | null>(null);
   const [uid, setUid] = useState("");
-  const [guest, setGuest] = useState("");
+  const [guest, setGuest] = useState(readName);
+  const [remembered, setRemembered] = useState(readName);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
-  useEffect(() => { setGuest(readName()); }, []);
+  useEffect(() => { const n = readName(); setGuest(n); setRemembered(n); }, []);
   useEffect(() => {
     let dead = false;
     void ensureAuth().then((u) => { if (!dead) setUid(u.uid); }).catch(() => {});
@@ -94,7 +95,10 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         const id = await postComment(shop, itemId, { name, text: body, seller: isOwner, src: currentSource() });
         if (dead) return;
         if (!isOwner && id) notifyOwnerComment(shop, { itemId, commentId: id });
-        if (!getName()) { try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ } }
+        if (!getName()) {
+          try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ }
+          setRemembered(name);
+        }
         setText("");
       } catch (e) {
         if (!dead) { setText(body); setMsg(failMsg(e)); }
@@ -104,10 +108,10 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop, itemId, lineUid]);
 
-  const name = (known || guest).trim();
+  const name = (known || remembered || guest).trim();
+  const identified = isOwner || !!known || !!lineUid || !!remembered;
   const hasText = !!text.trim();
-  const canGuest = !!name && hasText && !busy;
-  const canLineGo = hasText && !busy;
+  const canSend = !!name && hasText && !busy;
 
   function failMsg(e: unknown) {
     const { key, code } = commentFail(e);
@@ -116,7 +120,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   }
 
   async function send(asOwner = isOwner) {
-    if (!canGuest) {
+    if (!canSend) {
       if (hasText && !name) setMsg(t("cmt.needName", lang));
       return;
     }
@@ -126,7 +130,10 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
       const id = await postComment(shop, itemId, { name, text, seller: asOwner, src: currentSource() });
       if (!asOwner && id) notifyOwnerComment(shop, { itemId, commentId: id });
       if (asOwner) notifyCommenters(rows || [], text);
-      if (!known) { try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ } }
+      if (!known) {
+        try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ }
+        setRemembered(name);
+      }
       setText("");
     } catch (e) {
       setMsg(failMsg(e));
@@ -146,10 +153,8 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     }
   }
 
-  function saveDraftAndGo() {
-    if (!canLineGo) return;
+  function saveDraft() {
     writeCommentDraft({ shop, itemId, name, text: text.trim() });
-    login.onClick();
   }
 
   async function del(id: string) {
@@ -188,36 +193,24 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         </ul>
       ) : null}
       <div className="cmt-form">
-        {!isOwner ? <p className="cmt-line-hint">{t("cmt.lineHint", lang)}</p> : null}
-        {!known ? (
-          <input value={guest} maxLength={NAME_MAX} placeholder={t("cmt.name", lang)} aria-label={t("cmt.name", lang)}
-            autoComplete="nickname" onChange={(e) => setGuest(e.target.value)} />
-        ) : null}
+        {identified ? (
+          <p className="cmt-who">
+            <b>{name}</b>
+            {lineUid ? <span className="cmt-via line">LINE</span> : null}
+          </p>
+        ) : (
+          <>
+            <input value={guest} maxLength={NAME_MAX} placeholder={t("cmt.name", lang)} aria-label={t("cmt.name", lang)}
+              autoComplete="nickname" onChange={(e) => setGuest(e.target.value)} />
+            <LineOrLogin hint={t("cmt.lineHint", lang)} ret={ret} onNavigate={saveDraft} />
+          </>
+        )}
         <textarea value={text} maxLength={COMMENT_MAX} placeholder={t("cmt.ph", lang)} aria-label={t("cmt.ph", lang)}
           rows={2} onChange={(e) => setText(e.target.value)} />
-        {isOwner ? (
-          <div className="cmt-send">
-            <p className={msg ? "err" : "hint"} style={msg ? { padding: 0 } : undefined}>{msg}</p>
-            <button type="button" disabled={!canGuest} onClick={() => void send(true)}>{t("cmt.post", lang)}</button>
-          </div>
-        ) : lineUid ? (
-          <div className="cmt-send">
-            <p className={msg ? "err" : "hint"} style={msg ? { padding: 0 } : undefined}>{msg}</p>
-            <span className="cmt-line-mark">LINE</span>
-            <button type="button" disabled={!canGuest} onClick={() => void send(false)}>{t("cmt.post", lang)}</button>
-          </div>
-        ) : (
-          <div className="cmt-send-col">
-            {msg ? <p className="err" style={{ padding: 0 }}>{msg}</p> : null}
-            <a className="cta line" href={login.href}
-              aria-disabled={!canLineGo} aria-label={t("cmt.linePost", lang)}
-              onClick={(e) => { if (!canLineGo) { e.preventDefault(); return; } saveDraftAndGo(); }}>
-              {t("cmt.linePost", lang)}
-            </a>
-            <button type="button" className="cmt-guest" disabled={busy || !hasText}
-              onClick={() => void send(false)}>{t("cmt.guestPost", lang)}</button>
-          </div>
-        )}
+        <div className="cmt-send">
+          <p className={msg ? "err" : "hint"} style={msg ? { padding: 0 } : undefined}>{msg}</p>
+          <button type="button" disabled={!canSend} onClick={() => void send(isOwner)}>{t("cmt.post", lang)}</button>
+        </div>
       </div>
     </section>
   );

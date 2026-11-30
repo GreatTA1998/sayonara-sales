@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { t, useLang } from "@/lib/lang";
 import { applyLineSession, getId, getLineUid } from "@/lib/shop";
 
 function cleanUrl() {
@@ -147,10 +148,32 @@ export const WL_KEY = "ss-wl";
 export const CLAIM_KEY = "ss-claim";
 
 /** Hard login. Needs LINE_CHANNEL_ID/SECRET on Vercel; else ?line_err=config. */
-export function LineLoginLink({ onNavigate }: { onNavigate?: () => void } = {}) {
-  const l = useLineLoginLink();
+export function LineLoginLink({ onNavigate, ret }: { onNavigate?: () => void; ret?: string } = {}) {
+  const l = useLineLoginLink(ret);
   return (
     <a className="cta line" href={l.href}
       onClick={() => { l.onClick(); onNavigate?.(); }}>LINEでログイン</a>
+  );
+}
+
+/**
+ * Login's 「または」 + 「LINEでログイン」 + hint. Shared with the comment composer
+ * so name-vs-LINE is the same choice in both places.
+ */
+export function LineOrLogin({
+  hint, ret, onNavigate,
+}: {
+  /** Defaults to login.hint. Pass a comment-specific hint when used under an item. */
+  hint?: string;
+  ret?: string;
+  onNavigate?: () => void;
+}) {
+  const lang = useLang();
+  return (
+    <div className="line-or">
+      <p className="or" role="separator">{t("login.or", lang)}</p>
+      <LineLoginLink ret={ret} onNavigate={onNavigate} />
+      <p className="hint">{hint ?? t("login.hint", lang)}</p>
+    </div>
   );
 }

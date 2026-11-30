@@ -23,3 +23,4 @@
 .cmt-guest{border:0;background:transparent;padding:0;margin:0 auto;color:var(--c-muted);font-size:var(--t-xs);text-decoration:underline;cursor:pointer}
 .cmt-guest:disabled{opacity:.45;cursor:not-allowed}
 .cmt-send .cmt-line-mark{flex:0 0 auto;padding:1px 5px;border-radius:999px;background:#06c755;color:#fff;font-size:var(--t-xs);font-weight:var(--fw-bold);line-height:1.2}
+.cmt-who{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t-sm);color:var(--c-muted)}.cmt-who b{font-size:var(--t-base);color:var(--c);font-weight:var(--fw-bold)}

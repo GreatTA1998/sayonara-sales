@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CLAIM_KEY, LineLoginLink } from "@/components/line-oauth";
+import { CLAIM_KEY, LineOrLogin } from "@/components/line-oauth";
 import { Seg } from "@/components/photo-listing";
 import { t, useLang } from "@/lib/lang";
 import { softLogin } from "@/lib/shop";
@@ -41,11 +41,9 @@ export function SoftLoginForm({
         autoComplete="nickname" autoFocus={autoFocus} />
       <button type="submit" className="cta go" disabled={!ok}>{t("login.signIn", lang)}</button>
       {err ? <p className="sw">{err}</p> : null}
-      <p className="or" role="separator">{t("login.or", lang)}</p>
-      <LineLoginLink onNavigate={claimShopId ? () => {
+      <LineOrLogin onNavigate={claimShopId ? () => {
         try { sessionStorage.setItem(CLAIM_KEY, claimShopId); } catch { /* ignore */ }
       } : undefined} />
-      <p className="hint">{t("login.hint", lang)}</p>
     </form>
   );
 }
