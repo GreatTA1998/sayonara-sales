@@ -75,6 +75,7 @@ export function listenComments(
     orderBy("at", "desc"), limit(100),
   );
   return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    if (snap.metadata.fromCache && snap.empty) return; // not yet resolved
     const rows = snap.docs.map((d) => {
       const x = d.data({ serverTimestamps: "estimate" });
       const at = typeof x.at?.toMillis === "function" ? x.at.toMillis() : Date.now();

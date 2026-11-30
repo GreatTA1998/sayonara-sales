@@ -16,4 +16,4 @@
 .cmt-send button{flex:0 0 auto;padding:8px 16px;border:0;border-radius:8px;background:var(--c-go);font-weight:var(--fw-bold);cursor:pointer}
 .cmt-send button:disabled{opacity:.45;cursor:not-allowed}
 
-.cmt-who{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t-sm);color:var(--c-muted)}.cmt-who b{font-size:var(--t-base);color:var(--c);font-weight:var(--fw-bold)}
+.cmt-who{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t-sm);color:var(--c-muted)}.cmt-who b{font-size:var(--t-base);color:var(--c);font-weight:var(--fw-bold)}.cmt-pending{height:2.2rem;margin:0;border-radius:8px;background:#eee;animation:cmt-pulse 1s ease-in-out infinite}@keyframes cmt-pulse{50%{opacity:.4}}

@@ -47,10 +47,7 @@ function currentSource() {
   return {};
 }
 
-/**
- * Public Q&A under an item. LINE login is the primary path so commenters can be
- * notified of seller replies. Name vs LINE uses the same または block as login.
- */
+/** Public Q&A under an item. Name vs LINE uses the same または block as login. */
 export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   shop: string; itemId: string; isOwner: boolean; itemName?: string;
 }) {
@@ -74,7 +71,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   }, []);
   useEffect(() => {
     setRows(null); setMsg("");
-    return listenComments(shop, itemId, setRows, () => { setRows([]); setMsg(t("cmt.load", lang)); });
+    return listenComments(shop, itemId, setRows, () => { setMsg(t("cmt.load", lang)); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop, itemId]);
 
@@ -169,7 +166,8 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   return (
     <section className="cmt" aria-label={t("cmt.title", lang)}>
       <h3 className="cmt-h">{t("cmt.title", lang)}{rows?.length ? ` (${rows.length})` : ""}</h3>
-      {rows && rows.length === 0 && !msg ? <p className="hint">{t("cmt.empty", lang)}</p> : null}
+      {rows === null ? (msg ? <p className="err">{msg}</p> : <p className="cmt-pending" aria-busy="true" />) : null}
+      {rows && !rows.length && !msg ? <p className="hint">{t("cmt.empty", lang)}</p> : null}
       {rows && rows.length > 0 ? (
         <ul className="cmt-list">
           {rows.map((c) => (
@@ -208,7 +206,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         <textarea value={text} maxLength={COMMENT_MAX} placeholder={t("cmt.ph", lang)} aria-label={t("cmt.ph", lang)}
           rows={2} onChange={(e) => setText(e.target.value)} />
         <div className="cmt-send">
-          <p className={msg ? "err" : "hint"} style={msg ? { padding: 0 } : undefined}>{msg}</p>
+          <p className={msg && rows ? "err" : "hint"} style={msg && rows ? { padding: 0 } : undefined}>{rows ? msg : ""}</p>
           <button type="button" disabled={!canSend} onClick={() => void send(isOwner)}>{t("cmt.post", lang)}</button>
         </div>
       </div>
