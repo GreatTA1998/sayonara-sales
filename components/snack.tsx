@@ -38,6 +38,32 @@ export function useBodyScrollLock(on: boolean) {
   useEffect(() => { if (!on) return; bodyLock(); return bodyUnlock; }, [on]);
 }
 
+/** Lift a bottom sheet by the iOS keyboard overlap so search results stay tappable. */
+export function useSheetVisualViewport(on: boolean, sel = ".sheet.drawer") {
+  useEffect(() => {
+    if (!on || typeof window === "undefined") return;
+    const sheet = document.querySelector(sel) as HTMLElement | null;
+    const vv = window.visualViewport;
+    if (!sheet || !vv) return;
+    const apply = () => {
+      const overlap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      sheet.style.bottom = overlap ? `${overlap}px` : "";
+      // 100svh does not shrink with the iOS keyboard; cap so results stay on screen.
+      const gap = Math.min(48, Math.max(8, vv.height * 0.1));
+      sheet.style.maxHeight = `${Math.max(160, vv.height - gap)}px`;
+    };
+    apply();
+    vv.addEventListener("resize", apply);
+    vv.addEventListener("scroll", apply);
+    return () => {
+      vv.removeEventListener("resize", apply);
+      vv.removeEventListener("scroll", apply);
+      sheet.style.bottom = "";
+      sheet.style.maxHeight = "";
+    };
+  }, [on, sel]);
+}
+
 /** Backdrop dismiss: pointerdown+up both on mask only (prefs). */
 export function useMaskDismiss(onClose: () => void, blocked = false) {
   const ptr = useRef(false);
