@@ -223,6 +223,18 @@ await testEnv.clearFirestore();
   check("owner deletes spam", (await outcome(deleteDoc(cref(owner.db, "cb1")))) === "ALLOW");
   check("cooldown stamp unreadable by others", (await outcome(getDoc(meta(buyer2.db, buyer.uid)))).startsWith("DENY"));
 }
+
+{
+  const poster = user("push-log", "anonymous");
+  const other = user("push-log-2", "anonymous");
+  const id = "a".repeat(64);
+  const ref = (db) => doc(db, "linePushLog", id);
+  check("signed-in can create push log", (await outcome(setDoc(ref(poster.db), { at: serverTimestamp() }))) === "ALLOW");
+  check("push log cannot be overwritten", (await outcome(setDoc(ref(poster.db), { at: serverTimestamp() }))).startsWith("DENY"));
+  check("unsigned cannot read push log", (await outcome(getDoc(ref(testEnv.unauthenticatedContext().firestore())))).startsWith("DENY"));
+  check("signed-in can read own push log id", (await outcome(getDoc(ref(poster.db)))) === "ALLOW");
+  check("short push log id denied", (await outcome(setDoc(doc(poster.db, "linePushLog", "short"), { at: serverTimestamp() }))).startsWith("DENY"));
+}
 {
   // Back-up waitlist: cancelling keeps waiters on the cancelled claim so the owner can promote.
   const buyer = user("buyer-w", "anonymous");

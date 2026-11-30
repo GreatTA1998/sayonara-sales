@@ -1,7 +1,7 @@
 /** LINE login: signed state (cookie-independent) + server-side owned-shop lookup. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildLogin, linePushText, lookupOwnedShop, readState, signState } from "../lib/line";
+import { buildLogin, clipComment, itemPagePath, linePushLogKey, linePushText, lookupOwnedShop, readState, safeDocId, signState } from "../lib/line";
 
 process.env.LINE_CHANNEL_SECRET = "test-secret";
 process.env.LINE_CHANNEL_ID = "123";
@@ -81,4 +81,34 @@ test("comment reply OA template includes item, snippet and url", () => {
     "【サヨナラセール】出品者から返信がありました\nLoop Dream Ear Plugs\n「OK!」\nhttps://sayonara.tokyo/s/elton",
   );
   assert.equal(linePushText("comment_reply", {}), "【サヨナラセール】出品者から返信がありました");
+});
+
+test("item deep link and comment clip", () => {
+  assert.equal(itemPagePath("elton", "i94sbbh"), "/s/elton?item=i94sbbh");
+  assert.equal(itemPagePath("../x", "i94sbbh"), "");
+  assert.equal(safeDocId("i94sbbh"), "i94sbbh");
+  assert.equal(safeDocId("a/b"), "");
+  assert.equal(clipComment("失礼します。\n1000円は難しいでしょうか。"), "失礼します。 1000円は難しいでしょうか。");
+  const long = "あ".repeat(80);
+  assert.equal(clipComment(long).length, 61); // 60 + ellipsis
+  assert.ok(clipComment(long).endsWith("…"));
+});
+
+test("new-comment OA template and stable idempotency key", () => {
+  const text = linePushText("comment", {
+    buyer: "ゆう",
+    reason: "失礼します。\n1000円は難しいでしょうか。",
+    items: ["Loop Dream Ear Plugs"],
+    url: "https://sayonara.tokyo/s/elton?item=i94sbbh",
+  });
+  assert.equal(
+    text,
+    "【サヨナラセール】新しいコメント\nゆう：失礼します。 1000円は難しいでしょうか。\nLoop Dream Ear Plugs\nhttps://sayonara.tokyo/s/elton?item=i94sbbh",
+  );
+  const a = linePushLogKey("comment", "elton", "i94sbbh", "abc");
+  const b = linePushLogKey("comment", "elton", "i94sbbh", "abc");
+  const c = linePushLogKey("comment", "elton", "i94sbbh", "xyz");
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+  assert.equal(a.length, 64);
 });

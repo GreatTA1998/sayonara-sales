@@ -176,6 +176,16 @@ service cloud.firestore {
       }
     }
 
+    // OA push idempotency (server HMAC id). Signed-in create-once; clients cannot guess the id.
+    match /linePushLog/{id} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && id.size() >= 32 && id.size() <= 80
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
     // Shop-builder idempotency lock. Doc id is the hash of source + seller.
     // Not a claim: no ownerUid. shopId is fixed unless that shop doc is gone.
     match /shopSources/{keyId} {
