@@ -6,6 +6,7 @@ import { AccountView } from "@/components/account-view";
 import LangSplash from "@/components/lang-splash";
 import { Icon } from "@/components/icons";
 import { lineErrText, useLineOAuthReturn } from "@/components/line-oauth";
+import { MuxUploadSnack } from "@/components/mux-upload";
 import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
 import { listenPendingRequests } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
@@ -118,6 +119,7 @@ export default function AppNav() {
           {lineErrText(lineRet.err, lang)}
         </p>
       ) : null}
+      <MuxUploadSnack />
       <div className="app-nav-inner">
         <div className="nav-start">
           <Link href="/" className="brand" prefetch aria-label={t("nav.home", lang)}>
