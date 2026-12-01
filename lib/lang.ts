@@ -97,9 +97,6 @@ const S: Record<string, [string, string]> = {
   "cmt.auth": ["ログイン状態を確認できませんでした。再読み込みしてからどうぞ", "Couldn't confirm sign-in. Reload and try again."],
   "cmt.net": ["通信できませんでした。接続を確認して再試行してください", "Network error. Check your connection and try again."],
   "cmt.load": ["コメントを読み込めませんでした", "Couldn't load comments"],
-  "foot.legal": ["法的情報", "Legal"],
-  "foot.privacy": ["プライバシー", "Privacy"],
-  "foot.terms": ["利用規約", "Terms"],
 };
 
 export function detectBrowserLang(): string {
