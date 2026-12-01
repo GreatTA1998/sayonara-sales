@@ -78,19 +78,16 @@ function toBuyerState(shop: string, s: Store): State {
   };
 }
 
+/** src is a React prop (a re-render can't wipe it), MP4 for every browser: desktop Chrome says "maybe" to HLS
+ *  in canPlayType, then fails with NotSupportedError. preload="none" keeps it lazy; play() stays in the tap. */
 function TourPlayer({ id }: { id: string }) {
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const poster = `https://image.mux.com/${id}/thumbnail.webp`;
   return <div className="tour">
-    <video ref={ref} title="内見動画" poster={poster} controls={on} playsInline preload="none" onPlay={() => setOn(true)} />
-    {on ? null : <button type="button" className="tour-facade" aria-label="内見動画を再生" onClick={() => {
-      const el = ref.current;
-      if (!el) return;
-      el.src = document.createElement("video").canPlayType("application/vnd.apple.mpegurl")
-        ? `https://stream.mux.com/${id}.m3u8` : `https://stream.mux.com/${id}/highest.mp4`;
-      setOn(true); void el.play();
-    }}><img src={poster} alt="" loading="lazy" /><span className="tour-play" /></button>}
+    <video ref={ref} title="内見動画" src={`https://stream.mux.com/${id}/highest.mp4`} poster={poster} controls={on} playsInline preload="none" onPlay={() => setOn(true)} />
+    {on ? null : <button type="button" className="tour-facade" aria-label="内見動画を再生" onClick={() => { setOn(true); void ref.current?.play(); }}>
+      <img src={poster} alt="" loading="lazy" /><span className="tour-play" /></button>}
   </div>;
 }
 
