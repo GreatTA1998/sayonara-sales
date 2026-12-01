@@ -560,7 +560,7 @@ components:
           type: string
           description: Shop memo. Pickup notes, why they are selling, delivery, negotiable prices.
         jimotyUrl: { type: string }
-        youtubeUrl: { type: string }
+        muxPlaybackId: { type: string }
         facebookUrl: { type: string }
         lineInviteUrl: { type: string }
         phone: { type: string }

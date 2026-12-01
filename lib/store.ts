@@ -1,6 +1,6 @@
 import { addDays, dayLbl, daysBetween, tokyoYmd } from "./days";
 import { waitersFor, type Waiter } from "./waitlist";
-import { CANON_LINE, CANON_PHONE, DEF_LEAD, DEF_OFF, PICKUP_SLOTS, SLOT_MIN, ytUrl } from "./sale";
+import { CANON_LINE, CANON_PHONE, DEF_LEAD, DEF_OFF, PICKUP_SLOTS, SLOT_MIN } from "./sale";
 
 export type Item = {
   id: string; name: string; price: number | null; note?: string; claimId?: string | null;
@@ -28,7 +28,7 @@ export type Claim = {
   declineReason?: string;
 };
 export type Store = {
-  address: string; bio?: string; jimotyUrl?: string; youtubeUrl?: string; facebookUrl?: string;
+  address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
   lineInviteUrl?: string; phone?: string; otherUrl?: string;
   slots?: string[];
   pickupSpots?: PickupSpot[];
@@ -53,7 +53,7 @@ export type Store = {
 
 /** Keys the shop editor persists. The shop-builder contract uses this list. */
 export const SHOP_SETTING_KEYS = [
-  "address", "bio", "jimotyUrl", "youtubeUrl", "facebookUrl",
+  "address", "bio", "jimotyUrl", "muxPlaybackId", "facebookUrl",
   "lineInviteUrl", "phone", "otherUrl", "slots", "pickupSpots",
   "pickupTo", "leadDays", "itemOff",
 ] as const;
@@ -243,7 +243,7 @@ export function applyShopSettings(current: Store, raw: Record<string, unknown>):
   };
   if ("address" in raw) next.address = wardAddress(raw.address);
   if ("bio" in raw) next.bio = String(raw.bio || "").trim();
-  for (const k of ["jimotyUrl", "youtubeUrl", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
+  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
     if (k in raw) next[k] = String(raw[k] || "").trim();
   }
   if ("slots" in raw) next.slots = normalizeSlots(raw.slots);
@@ -265,7 +265,7 @@ export function settingsUpdate(current: Store, raw: Record<string, unknown>): Re
   const patch: Record<string, unknown> = {};
   if ("address" in raw) patch.address = next.address;
   if ("bio" in raw) patch.bio = next.bio || "";
-  for (const k of ["jimotyUrl", "youtubeUrl", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
+  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
     if (k in raw) patch[k] = next[k] || "";
   }
   if ("slots" in raw) patch.slots = next.slots || [];
@@ -428,7 +428,7 @@ export function shopFields(s: Store): Record<string, unknown> {
     address: s.address || "",
     bio: s.bio || "",
     jimotyUrl: s.jimotyUrl || "",
-    youtubeUrl: s.youtubeUrl || "",
+    muxPlaybackId: s.muxPlaybackId || "",
     facebookUrl: s.facebookUrl || "",
     lineInviteUrl: s.lineInviteUrl || "",
     phone: s.phone || "",
@@ -523,7 +523,7 @@ export function storeFromDocs(
   };
   if (shop.bio) s.bio = String(shop.bio);
   if (shop.jimotyUrl) s.jimotyUrl = String(shop.jimotyUrl);
-  if (shop.youtubeUrl) s.youtubeUrl = String(shop.youtubeUrl);
+  if (shop.muxPlaybackId) s.muxPlaybackId = String(shop.muxPlaybackId);
   if (shop.facebookUrl) s.facebookUrl = String(shop.facebookUrl);
   if (shop.lineInviteUrl) s.lineInviteUrl = String(shop.lineInviteUrl);
   if (shop.phone) s.phone = String(shop.phone);
@@ -550,9 +550,5 @@ export function storeFromDocs(
   if (shop.leaseAgentId) s.leaseAgentId = String(shop.leaseAgentId);
   if (shop.leaseExpiresAt) s.leaseExpiresAt = String(shop.leaseExpiresAt);
   if (shop.lastAgentId) s.lastAgentId = String(shop.lastAgentId);
-  if (!(s.youtubeUrl || "").trim()) {
-    const y = ytUrl(s.bio || "");
-    if (y) s.youtubeUrl = y;
-  }
   return s;
 }
