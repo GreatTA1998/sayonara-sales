@@ -53,7 +53,6 @@ assert.equal(row.shown.length, 6);
 assert.equal(row.more, 2);
 assert.equal(row.shown[0].src, "a.jpg");
 assert.equal(row.shown[5].src, "f.jpg");
-const last = claimRowThumbs(eight).more; // 本棚 is 6th; +2 is ぬいぐるみ + Sunshine
 assert.deepEqual(claimRowThumbs([eight[7]]).shown[0], { id: "8", src: "", initial: "S" });
 assert.equal(claimRowThumbs(eight.slice(0, 3)).more, 0);
 assert.equal(claimRowThumbs([]).shown.length, 0);

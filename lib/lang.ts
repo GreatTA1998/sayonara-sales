@@ -59,6 +59,7 @@ const S: Record<string, [string, string]> = {
   "lang.en": ["英語", "English"],
   "buy.cta": ["引き取りを依頼", "Request pickup"],
   "buy.empty": ["カートは空です", "Your cart is empty"],
+  "buy.lineMessaged": ["メッセージ送信済み", "Messaged"],
   "buy.login": ["ログインして引き取りを依頼", "Log in and request pickup"],
   "badge.req": ["依頼中", "Requested"],
   "badge.booked": ["予約済", "Reserved"],
