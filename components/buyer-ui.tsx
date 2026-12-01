@@ -17,7 +17,7 @@ import {
   bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
-import { extHref, telHref, ytUrl } from "@/lib/sale";
+import { extHref, telHref } from "@/lib/sale";
 
 type Item = {
   id: string; name: string; price: number | null; note?: string;
@@ -27,7 +27,7 @@ type Item = {
   waitAs?: string[];
 };
 type State = {
-  address: string; bio?: string; jimotyUrl?: string; youtubeUrl?: string; facebookUrl?: string;
+  address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
   days: string[]; slots: string[]; taken: Record<string, string[]>;
   moveOut?: string;
   lineInviteUrl?: string | null; phone?: string | null; otherUrl?: string;
@@ -63,7 +63,7 @@ function toBuyerState(shop: string, s: Store): State {
   const taken: Record<string, string[]> = {};
   for (const d of days) taken[d] = takenSlots(s, d);
   return {
-    address: s.address, bio: s.bio || "", jimotyUrl: s.jimotyUrl || "", youtubeUrl: s.youtubeUrl || "",
+    address: s.address, bio: s.bio || "", jimotyUrl: s.jimotyUrl || "", muxPlaybackId: s.muxPlaybackId || "",
     facebookUrl: s.facebookUrl || "", otherUrl: s.otherUrl || "",
     days, slots, taken,
     moveOut: s.moveOut || s.pickupTo || "",
@@ -81,6 +81,22 @@ function toBuyerState(shop: string, s: Store): State {
       };
     }),
   };
+}
+
+function TourPlayer({ id }: { id: string }) {
+  const [on, setOn] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  const poster = `https://image.mux.com/${id}/thumbnail.webp`;
+  return <div className="tour">
+    <video ref={ref} title="内見動画" poster={poster} controls={on} playsInline preload="none" onPlay={() => setOn(true)} />
+    {on ? null : <button type="button" className="tour-facade" aria-label="内見動画を再生" onClick={() => {
+      const el = ref.current;
+      if (!el) return;
+      el.src = document.createElement("video").canPlayType("application/vnd.apple.mpegurl")
+        ? `https://stream.mux.com/${id}.m3u8` : `https://stream.mux.com/${id}/highest.mp4`;
+      setOn(true); void el.play();
+    }}><img src={poster} alt="" loading="lazy" /><span className="tour-play" /></button>}
+  </div>;
 }
 
 export default function ShopBuyerView({ shop, embed, onReady }: Props) {
@@ -367,11 +383,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const waiting = !!open?.waitAs?.some((a) => myKeys.includes(a));
   const openPics = open?.photos || [];
   const canWaitSoft = !!(getName() || lineName).trim() || hardLine;
-  const videoRaw = (state?.youtubeUrl || "").trim() || ytUrl(state?.bio || "");
-  const videoHref = extHref(videoRaw);
-  const bioShow = videoRaw && state?.bio && state.bio.includes(videoRaw)
-    ? state.bio.replace(videoRaw, "").replace(/[：:]\s*$/m, "").trimEnd()
-    : state?.bio;
+  const muxId = (state?.muxPlaybackId || "").trim();
 
   return (
     <main className={`buy${embed ? " embed" : " shop-in"}`}>
@@ -390,14 +402,12 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
       </header>
-      {bioShow ? <p className="hint bio">{bioShow}</p> : null}
-      {(jimotyUrl || videoHref || facebookUrl || otherUrl || rule) ? (
+      {state.bio ? <p className="hint bio">{state.bio}</p> : null}
+      {muxId ? <TourPlayer id={muxId} /> : null}
+      {(jimotyUrl || facebookUrl || otherUrl || rule) ? (
         <p className="ext-links">
           {jimotyUrl ? (
             <a className="ext-link" href={jimotyUrl} target="_blank" rel="noopener noreferrer">ジモティー</a>
-          ) : null}
-          {videoHref ? (
-            <a className="ext-link vid" href={videoHref} target="_blank" rel="noopener noreferrer">内見動画</a>
           ) : null}
           {rule ? <span className="ask">{rule}</span> : null}
           {facebookUrl ? (

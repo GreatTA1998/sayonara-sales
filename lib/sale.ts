@@ -32,13 +32,6 @@ export const extHref = (v: string) => {
   return "";
 };
 
-export const ytUrl = (s: string) => {
-  const m = s.match(
-    /https?:\/\/(?:www\.)?(?:youtu\.be\/[\w-]+(?:\?[^\s]*)?|youtube\.com\/(?:watch\?[^\s]*|shorts\/[\w-]+))/i,
-  );
-  return m ? m[0].replace(/[)\].,;]+$/, "") : "";
-};
-
 export type PriceDir = "asc" | "desc";
 const priced = (p: number | null | undefined) => p != null;
 
