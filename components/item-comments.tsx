@@ -158,7 +158,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   const when = (ms: number) => {
     const m = Math.min(0, Math.round((ms - Date.now()) / 60000));
     const [n, u]: [number, Intl.RelativeTimeFormatUnit] = m > -60 ? [m, "minute"] : m > -1440 ? [Math.round(m / 60), "hour"] : [Math.round(m / 1440), "day"];
-    return new Intl.RelativeTimeFormat(lang === "ja" ? "ja" : "en").format(n, u);
+    return lang === "ja" ? new Intl.RelativeTimeFormat("ja").format(n, u).replace(/\s/g, "") : new Intl.RelativeTimeFormat("en").format(n, u);
   };
 
   return (
