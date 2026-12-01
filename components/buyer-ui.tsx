@@ -229,23 +229,13 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     if (!next.includes(day)) { setDay(next[0]); setSlot(null); }
   }, [state?.days, after, day]);
   const offerSlots = state?.slots || [];
-  const dayTaken = (d: string) => offerSlots.filter((s) => slotTaken(state?.taken?.[d] || [], s));
-  const dayFull = (d: string) => !!offerSlots.length && dayTaken(d).length === offerSlots.length;
-  const freeSlots = offerSlots.filter((s) => !slotTaken(state?.taken?.[day] || [], s));
-  useEffect(() => {
-    if (slot && (!(state?.slots || []).includes(slot) || slotTaken(state?.taken?.[day] || [], slot))) setSlot(null);
-  }, [state, day, slot]);
-  // If the selected date is fully booked, move to the next day with a free slot.
-  useEffect(() => {
-    if (!day || !offerSlots.length || !dayFull(day)) return;
-    const open = days.find((d) => !dayFull(d));
-    if (open && open !== day) { setDay(open); setSlot(null); }
-  }, [day, days, state?.taken, offerSlots.length]);
+  /** Quick picks or any minute (like 日程変更); only an overlap with a booked time blocks. */
+  const clash = !!slot && slotTaken(state?.taken?.[day] || [], slot);
   const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
   const cartTotal = Math.max(0, cartSub - cartOff);
-  const canSend = !!slot && !!method && !!contactVal && chanOk && pickedItems.length > 0
+  const canSend = !!slot && !clash && !!method && !!contactVal && chanOk && pickedItems.length > 0
     && ({ jimoty: canJimoty, facebook: canFb, line: canLine, phone: false, other: canOther }[method])
     && (!after || day >= after);
   const rule = state?.rule || null;
@@ -483,11 +473,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : null}
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
-                {days.map((d) => (
-                  <option key={d} value={d} disabled={dayFull(d)}>
-                    {dayLbl(d)}{dayFull(d) ? " 満" : ""}
-                  </option>
-                ))}
+                {days.map((d) => <option key={d} value={d}>{dayLbl(d)}</option>)}
               </select></span>
               <div className="slots" role="group" aria-label="時間帯">
                 {offerSlots.map((s) => {
@@ -504,12 +490,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                   );
                 })}
               </div>
+              <input className="tp-input rs-time" type="time" step={60} value={slot || ""}
+                aria-label="時間" onChange={(e) => setSlot(slotTime(e.target.value) || null)} />
+              {clash ? <p className="sw">その時間帯は埋まっています</p> : null}
             </div>
             {afterBlocks && after ? (
               <p className="hint">一部の品は{dayLbl(after)}以降に受け取れます</p>
             ) : null}
-            {!days.length ? <p className="sw">予約できる日がありません。</p>
-              : !freeSlots.length ? <p className="sw">この日は空きがありません。</p> : null}
+            {!days.length ? <p className="sw">予約できる日がありません。</p> : null}
             <p className="total">現金合計 {money(cartTotal)}</p>
             {cartOff > 0 ? (
               <p className="hint">まとめ買い −{money(cartOff)}（1点¥{itemOff.toLocaleString("ja-JP")}×{pickedItems.length}）</p>

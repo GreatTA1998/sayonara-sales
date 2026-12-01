@@ -946,7 +946,6 @@ export async function bookShop(shopRaw: string, body: {
     claimSnaps.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> })),
   );
   if (!bookableDays(pre).includes(day)) throw new Error("その日は選べません");
-  if (!shopSlots(pre).includes(slot)) throw new Error("その時間帯は選べません");
   if (slotTaken(takenSlots(pre, day), slot)) throw new Error("その時間帯は埋まっています");
 
   return runTransaction(db, async (tx) => {
