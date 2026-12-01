@@ -190,8 +190,8 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
       ) : null}
       <div className="cmt-form">
         {identified ? <p className="cmt-who"><b>{name}</b>{lineUid ? <span className="cmt-via line">LINE</span> : null}</p> : null}
-        <textarea value={text} maxLength={COMMENT_MAX} placeholder={t("cmt.ph", lang)} aria-label={t("cmt.ph", lang)}
-          rows={2} onChange={(e) => setText(e.target.value)} />
+        <label className="float"><span>{t("cmt.ph", lang)}</span>
+          <textarea className="grow" value={text} maxLength={COMMENT_MAX} rows={1} onChange={(e) => setText(e.target.value)} /></label>
         <div className="cmt-send">
           <p className={msg && rows ? "err" : "hint"} style={msg && rows ? { padding: 0 } : undefined}>{rows ? msg : ""}</p>
           <button type="button" disabled={!hasText || busy}
