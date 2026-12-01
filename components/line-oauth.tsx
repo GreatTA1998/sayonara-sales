@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { t, useLang } from "@/lib/lang";
 import { applyLineSession, getId, getLineUid } from "@/lib/shop";
 
 function cleanUrl() {
@@ -149,23 +148,5 @@ export function LineLoginLink({
   return (
     <a className="cta line" href={l.href}
       onClick={() => { l.onClick(); onNavigate?.(); }}>{children ?? "LINEでログイン"}</a>
-  );
-}
-
-/** Shared 「または」 + LINE login + hint (account login and comment composer). */
-export function LineOrLogin({
-  hint, ret, onNavigate,
-}: {
-  hint?: string;
-  ret?: string;
-  onNavigate?: () => void;
-}) {
-  const lang = useLang();
-  return (
-    <div className="line-or">
-      <p className="or" role="separator">{t("login.or", lang)}</p>
-      <LineLoginLink ret={ret} onNavigate={onNavigate} />
-      <p className="hint">{hint ?? t("login.hint", lang)}</p>
-    </div>
   );
 }

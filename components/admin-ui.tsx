@@ -11,7 +11,7 @@ import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
 import { dayLbl, tokyoYmd } from "@/lib/days";
 import { DECLINE_PRESETS, DEF_LEAD, DEF_OFF, PICKUP_SLOTS } from "@/lib/sale";
 import { ClaimAddItems } from "@/components/claim-add-items";
-import { SoftLoginForm } from "@/components/soft-login";
+import { LoginMenu } from "@/components/soft-login";
 import { CLAIM_KEY } from "@/components/line-oauth";
 import { adminAct, claimShop, listenShop } from "@/lib/live";
 import { notifyLine } from "@/lib/notify";
@@ -987,16 +987,12 @@ export default function ShopAdminView({ shop, name }: Props) {
 
       {unbound && (
         <div className="claim-banner">
-          {ownOpen && !logged ? (
-            <div className="claim-login">
-              <SoftLoginForm claimShopId={shop} onDone={() => { void doClaim(); }} />
-            </div>
-          ) : (
-            <button type="button" className="note" disabled={ownBusy}
-              onClick={() => { if (logged) void doClaim(); else setOwnOpen(true); }}>
-              {ownBusy ? t("claim.busy", lang) : "このショップはまだ未クレームです。オーナーならクレーム"}
-            </button>
-          )}
+          <button type="button" className="note" disabled={ownBusy}
+            onClick={() => { if (logged) void doClaim(); else setOwnOpen(true); }}>
+            {t(ownBusy ? "claim.busy" : logged ? "claim.ask" : "claim.login", lang)}
+          </button>
+          {ownOpen && !logged ? <LoginMenu onClose={() => setOwnOpen(false)} onDone={() => void doClaim()}
+            onNavigate={() => { try { sessionStorage.setItem(CLAIM_KEY, shop); } catch { /* ignore */ } }} /> : null}
         </div>
       )}
 

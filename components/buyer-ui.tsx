@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
+import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
 import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
@@ -107,6 +108,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewPic, setViewPic] = useState<string | null>(null);
   const [checkout, setCheckout] = useState(false);
+  const [login, setLogin] = useState(false);
   const [slot, setSlot] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [lineName, setLineName] = useState("");
@@ -261,7 +263,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
   const cartTotal = Math.max(0, cartSub - cartOff);
-  const canSend = !!slot && !!method && !!contactVal && chanOk && pickedItems.length > 0
+  const canSend = !!slot && !!method && (!!contactVal || !loggedIn) && chanOk && pickedItems.length > 0
     && ({ jimoty: canJimoty, facebook: canFb, line: canLine, phone: false, other: canOther }[method])
     && (!after || day >= after);
   const rule = state?.rule || null;
@@ -324,9 +326,9 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   function closeDetail() { setViewPic(null); setOpenId(null); }
   const detailMask = useMaskDismiss(closeDetail);
 
-  async function book() {
+  async function book(contact = contactVal) {
     const itemIds = pickedItems.map((i) => i.id);
-    if (!itemIds.length || !slot || !method || !contactVal || busy || !canSend) return;
+    if (!itemIds.length || !slot || !method || !contact || busy || !canSend) return;
     setBusy(true); setErr(null);
     setState((prev) => prev && {
       ...prev,
@@ -335,19 +337,19 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     });
     try {
       const data = await bookShop(shop, {
-        day, slot, itemIds, contactMethod: method, contact: contactVal,
+        day, slot, itemIds, contactMethod: method, contact,
         lineUid: lineUid || undefined,
       });
       if (method === "jimoty" || method === "facebook"
         || (method === "line" && !hardLine)) {
-        openShop(contactVal, method);
+        openShop(contact, method);
       }
       pushBuy({
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
       });
       notifyOwnerRequest(shop, {
-        buyer: contactVal, items: Array.isArray(data.items) ? data.items.map(String) : [],
+        buyer: contact, items: Array.isArray(data.items) ? data.items.map(String) : [],
         day, slot,
       });
       setCheckout(false); setOpenId(null);
@@ -566,16 +568,12 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               )}
             </div>
             {err && <div className="err">{err}</div>}
-            {method === "jimoty" && !hardLine && (
-              <>
-                <p className="hint">{t("buy.lineOpt", lang)}</p>
-                <LineLoginLink>{t("buy.lineLogin", lang)}</LineLoginLink>
-              </>
-            )}
             </div>
             <div className="sheet-actions">
             <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
-              onClick={book}>{busy ? "送信中…" : "引き取りを依頼"}</button>
+              onClick={() => (loggedIn ? void book() : setLogin(true))}>{busy ? "送信中…" : t(loggedIn ? "buy.cta" : "buy.login", lang)}</button>
+            {login ? <LoginMenu onClose={() => setLogin(false)}
+              onDone={() => { const n = contactVal || getName(); setLineName(n); void book(n); }} /> : null}
             </div>
           </div>
         </div>
