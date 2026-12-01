@@ -105,12 +105,8 @@ export function AccountView({
     <div className="account-view ready">
       <h1>{name || t("me.title", lang)}</h1>
       {!name && !hard ? (
-        <>
-          <button type="button" className="cta go" onClick={() => setLogin(true)}>{t("me.login", lang)}</button>
-          {login ? (
-            <LoginMenu onClose={() => setLogin(false)} onDone={(id) => onLoginDone?.(id)} />
-          ) : null}
-        </>
+        <><button type="button" className="cta go" onClick={() => setLogin(true)}>{t("me.login", lang)}</button>
+          {login ? <LoginMenu onClose={() => setLogin(false)} onDone={(id) => onLoginDone?.(id)} /> : null}</>
       ) : (
         <>
           {hard ? (
