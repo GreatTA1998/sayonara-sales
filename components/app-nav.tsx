@@ -10,18 +10,16 @@ import { MuxUploadSnack } from "@/components/mux-upload";
 import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
 import { listenPendingRequests } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
-import { adminPath, ensureShopId, getId, getLineUid, getName, subscribeAuth } from "@/lib/shop";
+import { adminPath, ensureShopId, getId, getName, subscribeAuth } from "@/lib/shop";
 
 type Shot = { preview: string; url?: string; err?: string };
 
 const IMG_ACCEPT = "image/*,image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";
 
-/** brand+投稿一覧 · ヘルプ/ログイン|name account-pane — always bottom fixed */
+/** brand+投稿一覧 · ヘルプ/マイページ account-pane — always bottom fixed */
 export default function AppNav() {
   const router = useRouter();
   const path = usePathname() || "";
-  const name = useSyncExternalStore(subscribeAuth, getName, () => "");
-  const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
   const shopId = useSyncExternalStore(subscribeAuth, getId, () => "");
   const lang = useLang();
   const [open, setOpen] = useState<"help" | "me" | "">("");
