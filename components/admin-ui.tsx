@@ -7,6 +7,7 @@ import SquareCam from "@/components/square-cam";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { Snack, useBodyScrollLock, useMaskDismiss, useSnack } from "@/components/snack";
 import { TimePicker } from "@/components/time-picker";
+import { uploadMux, useMuxUpload } from "@/components/mux-upload";
 import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
 import { dayLbl, tokyoYmd } from "@/lib/days";
 import { DECLINE_PRESETS, DEF_LEAD, DEF_OFF, PICKUP_SLOTS } from "@/lib/sale";
@@ -122,14 +123,6 @@ const IMPORT_PROMPTS = {
   other: `Sayonara Salesに出品を取り込む。\nこれから渡す元データ（他サイト・メモ・スクショ説明など）からショップメモと出品一覧（品名・価格円・説明）を抽出し、コピペ用の日本語リストで返して。Muse AI か Grok Bot 向け。`,
 };
 
-function videoDuration(file: File) {
-  return new Promise<number>((res, rej) => {
-    const el = Object.assign(document.createElement("video"), { preload: "metadata" });
-    el.onloadedmetadata = () => { res(el.duration); URL.revokeObjectURL(el.src); };
-    el.onerror = () => { rej(new Error("動画を読み込めません")); URL.revokeObjectURL(el.src); };
-    el.src = URL.createObjectURL(file);
-  });
-}
 export default function ShopAdminView({ shop, name }: Props) {
   const router = useRouter();
   const [data, setData] = useState<AdminState | null>(null);
@@ -167,7 +160,8 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [camItemId, setCamItemId] = useState<string | null>(null);
   const [bio, setBio] = useState("");
   const [jimoty, setJimoty] = useState("");
-  const [muxId, setMuxId] = useState(""), [muxBusy, setMuxBusy] = useState("");
+  const mux = useMuxUpload();
+  const muxBusy = mux.shop === shop && !mux.err;
   const [facebook, setFacebook] = useState("");
   const [lineInvite, setLineInvite] = useState("");
   const [phone, setPhone] = useState("");
@@ -234,7 +228,6 @@ export default function ShopAdminView({ shop, name }: Props) {
     const l = body.lineInviteUrl || "", p = body.phone || "";
     const f = body.facebookUrl || "", o = body.otherUrl || "";
     setJimoty(j); setLineInvite(l); setPhone(p); setFacebook(f); setOther(o);
-    setMuxId(body.muxPlaybackId || "");
     setContactMode(
       (j.trim() && "jimoty") || (f.trim() && "facebook") || (l.trim() && "line")
         || (o.trim() && "other") || "jimoty",
@@ -388,45 +381,13 @@ export default function ShopAdminView({ shop, name }: Props) {
     addrTimer.current = setTimeout(() => { void saveAddress(stem); }, 450);
   }
 
-  async function persistProfile(nextBio = bio, nextMux = muxId) {
+  async function persistProfile(nextBio = bio) {
     await act({
-      action: "profile", bio: nextBio, jimotyUrl: jimoty, muxPlaybackId: nextMux,
+      action: "profile", bio: nextBio, jimotyUrl: jimoty,
       facebookUrl: facebook, lineInviteUrl: lineInvite, phone, otherUrl: other,
     });
   }
 
-  async function uploadMux(file: File) {
-    if (file.type && !file.type.startsWith("video/")) { show("動画を選択してください", "err"); return; }
-    if (file.size > 80 * 1024 * 1024) { show("ファイルが大きすぎます", "err"); return; }
-    setMuxBusy("アップロード中…");
-    try {
-      const dur = await videoDuration(file);
-      if (!(dur > 0) || dur > 30) throw new Error("30秒以内にしてください");
-      const q = `shop=${encodeURIComponent(shop)}`;
-      const start = await fetch(`/api/admin/video?${q}`, { method: "POST", credentials: "same-origin" });
-      const created = await start.json() as { uploadUrl?: string; uploadId?: string; error?: string };
-      if (!start.ok) throw new Error(created.error || "失敗しました");
-      const put = await fetch(String(created.uploadUrl), { method: "PUT", body: file, headers: { "content-type": file.type || "video/mp4" } });
-      if (!put.ok) throw new Error("アップロードに失敗しました");
-      setMuxBusy("処理中…");
-      let id = "";
-      for (let i = 0; i < 90; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const res = await fetch(`/api/admin/video?${q}&upload=${encodeURIComponent(String(created.uploadId))}`, { credentials: "same-origin" });
-        const body = await res.json() as { status?: string; playbackId?: string; error?: string };
-        if (body.status === "ready" && body.playbackId) { id = body.playbackId; break; }
-        if (body.status === "error" || !res.ok) throw new Error(body.error || "処理に失敗しました");
-      }
-      if (!id) throw new Error("処理がタイムアウトしました");
-      setMuxId(id);
-      await persistProfile(bio, id);
-      setMuxBusy("");
-    } catch (e) {
-      setMuxBusy("");
-      const msg = e instanceof Error ? e.message : "失敗しました";
-      setErr(msg); show(msg, "err");
-    }
-  }
 
   function openDetail(item: Item) {
     setItemMenu(false);
@@ -1305,10 +1266,9 @@ export default function ShopAdminView({ shop, name }: Props) {
             setSlotOpen(false);
           }} />
         <label className="float"><span>内見動画 任意 · 30秒まで</span>
-          <input type="file" accept="video/*" disabled={!!muxBusy}
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMux(f); }} /></label>
-        {muxBusy ? <p className="hint">{muxBusy}</p>
-          : muxId ? <p className="hint"><button type="button" onClick={() => { setMuxId(""); void persistProfile(bio, ""); }}>動画を削除</button></p> : null}
+          <input type="file" accept="video/*" disabled={muxBusy}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMux(shop, f); }} /></label>
+        {data?.muxPlaybackId && !muxBusy ? <p className="hint"><button type="button" onClick={() => void act({ action: "profile", muxPlaybackId: "" })}>動画を削除</button></p> : null}
       </section>
       )}
 
