@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ShopBuyerView from "@/components/buyer-ui";
 import { Snack, useSnack } from "@/components/snack";
@@ -74,10 +73,6 @@ export default function HomePage() {
         </div>
         <footer className="soft-promo hint">
           <p className="foot-by">Made by エルトン</p>
-          <nav className="foot-legal" aria-label={t("foot.legal", lang)}>
-            <Link href="/privacy">{t("foot.privacy", lang)}</Link>
-            <Link href="/terms">{t("foot.terms", lang)}</Link>
-          </nav>
         </footer>
       </div>
       <Snack snack={snack} />
