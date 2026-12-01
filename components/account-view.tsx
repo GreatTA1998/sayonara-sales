@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LineLoginLink } from "@/components/line-oauth";
 import { Seg } from "@/components/photo-listing";
-import { SoftLoginForm } from "@/components/soft-login";
+import { LoginMenu } from "@/components/soft-login";
 import { Snack, useSnack } from "@/components/snack";
 import { dayLbl } from "@/lib/days";
 import { getSavedLang, langLabel, offerLang, setLang, t, useLang } from "@/lib/lang";
@@ -43,6 +43,7 @@ export function AccountView({
   const [slots, setSlots] = useState<string[]>([]);
   const [taken, setTaken] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [login, setLogin] = useState(false);
   const { snack, show } = useSnack();
   useEffect(() => {
     let dead = false;
@@ -104,7 +105,12 @@ export function AccountView({
     <div className="account-view ready">
       <h1>{name || t("me.title", lang)}</h1>
       {!name && !hard ? (
-        <SoftLoginForm onDone={(id) => onLoginDone?.(id)} />
+        <>
+          <button type="button" className="cta go" onClick={() => setLogin(true)}>{t("me.login", lang)}</button>
+          {login ? (
+            <LoginMenu onClose={() => setLogin(false)} onDone={(id) => onLoginDone?.(id)} />
+          ) : null}
+        </>
       ) : (
         <>
           {hard ? (
