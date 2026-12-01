@@ -83,11 +83,10 @@ function toBuyerState(shop: string, s: Store): State {
 function TourPlayer({ id }: { id: string }) {
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
-  const poster = `https://image.mux.com/${id}/thumbnail.webp`;
-  return <div className="tour">
-    <video ref={ref} title="内見動画" src={`https://stream.mux.com/${id}/highest.mp4`} poster={poster} controls={on} playsInline preload="none" onPlay={() => setOn(true)} />
-    {on ? null : <button type="button" className="tour-facade" aria-label="内見動画を再生" onClick={() => { setOn(true); void ref.current?.play(); }}>
-      <img src={poster} alt="" loading="lazy" /><span className="tour-play" /></button>}
+  return <div className="tour">{/* muted (unmute in controls); no PiP / AirPlay / download / speed */}
+    <video ref={ref} title="内見動画" src={`https://stream.mux.com/${id}/highest.mp4`} poster={`https://image.mux.com/${id}/thumbnail.webp`} controls={on} muted playsInline preload="none" onPlay={() => setOn(true)}
+      disablePictureInPicture disableRemotePlayback x-webkit-airplay="deny" controlsList="nodownload noplaybackrate noremoteplayback" />
+    {on ? null : <button type="button" className="tour-facade" aria-label="内見動画を再生" onClick={() => { setOn(true); void ref.current?.play(); }}><span className="tour-play" /></button>}
   </div>;
 }
 
