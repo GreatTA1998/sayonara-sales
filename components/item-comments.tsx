@@ -154,21 +154,24 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     try { await deleteComment(shop, itemId, id); } catch (e) { setMsg(failMsg(e)); }
   }
 
-  const when = (ms: number) =>
-    new Date(ms).toLocaleString(lang === "ja" ? "ja-JP" : "en-US",
-      { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  /** 5分前 / 3 hours ago / 1日前 — built-in Intl, no library. */
+  const when = (ms: number) => {
+    const m = Math.min(0, Math.round((ms - Date.now()) / 60000));
+    const [n, u]: [number, Intl.RelativeTimeFormatUnit] = m > -60 ? [m, "minute"] : m > -1440 ? [Math.round(m / 60), "hour"] : [Math.round(m / 1440), "day"];
+    return new Intl.RelativeTimeFormat(lang === "ja" ? "ja" : "en").format(n, u);
+  };
 
   return (
     <section className="cmt" aria-label={t("cmt.title", lang)}>
       <h3 className="cmt-h">{t("cmt.title", lang)}{rows?.length ? ` (${rows.length})` : ""}</h3>
       {rows === null ? (msg ? <p className="err">{msg}</p> : <p className="cmt-pending" aria-busy="true" />) : null}
-      {rows && !rows.length && !msg ? <p className="hint">{t("cmt.empty", lang)}</p> : null}
       {rows && rows.length > 0 ? (
         <ul className="cmt-list">
           {rows.map((c) => (
             <li key={c.id} className={c.seller ? "cmt-row seller" : "cmt-row"}>
               <div className="cmt-meta">
-                <b>{c.name}</b>
+                {c.seller ? <b>{c.name}</b> : <details className="cmt-name"><summary><b>{c.name}</b></summary>
+                  <p className="menu-pop pane hint">{c.via ? `${VIA_LBL[c.via][lang === "ja" ? 0 : 1]}: ${c.name} · ` : ""}{t(c.lineUid ? "cmt.lineYes" : "cmt.lineNo", lang)}</p></details>}
                 {c.seller ? <span className="cmt-tag">{t("cmt.seller", lang)}</span> : null}
                 {c.via && !c.seller ? (
                   <span className={`cmt-via ${c.via}`} title={VIA_LBL[c.via][lang === "ja" ? 0 : 1]}>
