@@ -446,7 +446,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                 ) : (
                   <button type="button" className={`cta${onOpen ? " soft" : " go"}`}
                     onClick={() => { toggle(open.id); closeDetail(); }}>
-                    {onOpen ? "外す" : open.reqN ? "次に並ぶ" : "カートに入れる"}
+                    {onOpen ? "外す" : "カートに入れる"}
                   </button>
                 )}
               </div>

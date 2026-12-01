@@ -13,6 +13,7 @@ const S: Record<string, [string, string]> = {
   "nav.home": ["サヨナラ ホーム", "Sayonara home"],
   "nav.req": ["依頼{n}件", "{n} requests"],
   "me.title": ["マイページ", "My page"],
+  "me.login": ["ログイン", "Log in"],
   "me.logout": ["ログアウト", "Log out"],
   "me.lineSecure": ["LINEでセキュアにログイン中", "Signed in securely with LINE"],
   "me.lineLater": ["任意：あとでLINEでアカウントを保護できます", "Optional: secure this account with LINE later"],
