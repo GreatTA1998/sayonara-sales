@@ -1152,7 +1152,7 @@ export default function ShopAdminView({ shop, name }: Props) {
       )}
 
       {!empty && (
-        <p className="hint jm-muse">
+        <div className="hint jm-muse">
           <details className="tips"><summary className="share">{t("tips.title", lang)}</summary><span className="menu-pop pane hint">{t("tips.body", lang)}</span></details>
           <button type="button" className="share"
             onClick={() => copyText(musePrompt(shop, bio, items))}>ジモティー横断投稿プロンプトをコピー</button>
@@ -1188,7 +1188,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               </div>
             )}
           </span>
-        </p>
+        </div>
       )}
       <SquareCam open={camOpen}
         tip={camItemId ? undefined : "1枚＝1出品。名前はあとで。"}
