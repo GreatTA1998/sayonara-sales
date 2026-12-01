@@ -7,7 +7,7 @@ import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
 import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
-import { LineLoginLink, WL_KEY } from "@/components/line-oauth";
+import { WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
@@ -441,15 +441,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                   waiting ? (
                     <button type="button" className="cta soft" disabled={busy}
                       onClick={() => void leaveWait(open.id)}>{t("wait.leave", lang)}</button>
-                  ) : canWaitSoft ? (
-                    <button type="button" className="cta go" disabled={busy}
-                      onClick={() => void joinWait(open.id)}>{t("wait.join", lang)}</button>
-                  ) : (
-                    <LineLoginLink
-                      onNavigate={() => { try { sessionStorage.setItem(WL_KEY, `${shop}|${open.id}`); } catch { /* */ } }}>
-                      {t("wait.line", lang)}
-                    </LineLoginLink>
-                  )
+                  ) : <button type="button" className="cta go" disabled={busy} onClick={() => (canWaitSoft ? void joinWait(open.id) : setLogin(true))}>
+                    {t(canWaitSoft ? "wait.join" : "wait.login", lang)}</button>
                 ) : (
                   <button type="button" className={`cta${onOpen ? " soft" : " go"}`}
                     onClick={() => { toggle(open.id); closeDetail(); }}>
@@ -461,6 +454,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           </div>
         </div>
       )}
+      {login && open ? <LoginMenu onClose={() => setLogin(false)} onDone={() => void joinWait(open.id)}
+        onNavigate={() => { try { sessionStorage.setItem(WL_KEY, `${shop}|${open.id}`); } catch { /* */ } }} /> : null}
       {viewPic && open && (
         <PhotoLightbox src={viewPic} onClose={() => setViewPic(null)} />
       )}
@@ -530,8 +525,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             </div>
             <div className="sheet-actions">
             <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
-              onClick={() => (loggedIn ? void book() : setLogin(true))}>{busy ? "送信中…" : t(loggedIn ? "buy.cta" : "buy.login", lang)}</button>
-            {login ? <LoginMenu onClose={() => setLogin(false)} onDone={() => void book()} /> : null}
+              onClick={() => void book()}>{busy ? "送信中…" : t("buy.cta", lang)}</button>
             </div>
           </div>
         </div>
