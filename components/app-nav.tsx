@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccountView } from "@/components/account-view";
+import LangSplash from "@/components/lang-splash";
 import { Icon } from "@/components/icons";
 import { lineErrText, useLineOAuthReturn } from "@/components/line-oauth";
 import { compressImage, ensureImageFile, isImageFile } from "@/lib/compress";
@@ -22,7 +23,6 @@ export default function AppNav() {
   const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
   const shopId = useSyncExternalStore(subscribeAuth, getId, () => "");
   const lang = useLang();
-  const signedIn = !!(name || lineUid);
   const [open, setOpen] = useState<"help" | "me" | "">("");
   const [body, setBody] = useState("");
   const [shot, setShot] = useState<Shot | null>(null);
@@ -183,8 +183,9 @@ export default function AppNav() {
             <button type="button" className={`nav-a${open === "me" ? " on" : ""}`}
               aria-expanded={open === "me"} aria-haspopup="dialog"
               onClick={() => setOpen(open === "me" ? "" : "me")}>
-              {name || (signedIn ? t("me.title", lang) : t("nav.login", lang))}
+              {t("me.title", lang)}
             </button>
+            {open === "me" ? null : <LangSplash />}
             {open === "me" && (
               <div className="menu-pop up pane help-pane me-pane" role="dialog" aria-label={t("me.title", lang)}>
                 <AccountView onAfterLogout={closeMe} onLoginDone={closeMe} onNav={closeMe} />

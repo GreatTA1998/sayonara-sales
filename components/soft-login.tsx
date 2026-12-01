@@ -1,49 +1,59 @@
 "use client";
 import { useState } from "react";
-import { CLAIM_KEY, LineOrLogin } from "@/components/line-oauth";
+import { LineLoginLink } from "@/components/line-oauth";
 import { Seg } from "@/components/photo-listing";
 import { t, useLang } from "@/lib/lang";
 import { softLogin } from "@/lib/shop";
 
-type Mode = "jimoty" | "line" | "facebook";
+type Mode = "jimoty" | "facebook" | "line";
+type Props = {
+  /** After nickname OK (soft login). LINE resumes via onNavigate's saved pending action. */
+  onDone?: (id: string) => void;
+  /** Runs right before the LINE hop: save the pending action (draft, claim, …). */
+  onNavigate?: () => void;
+  ret?: string;
+};
 
-/** Shared soft login — navbar + claim. Seg → input → Sign in → or → LINE → hint. */
-export function SoftLoginForm({
-  className = "soft-login", autoFocus, onDone, claimShopId,
-}: {
-  className?: string; autoFocus?: boolean; onDone?: (id: string) => void;
-  /** When set, LINE OAuth return resumes claim for this shop (explicit Claim → login). */
-  claimShopId?: string;
-}) {
+/** The one login UI (navbar, comments, checkout, claim): LINE → or → platform nickname + OK. */
+export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
   const lang = useLang();
   const [mode, setMode] = useState<Mode>("jimoty");
-  const [names, setNames] = useState({ jimoty: "", line: "", facebook: "" });
+  const [nick, setNick] = useState("");
   const [err, setErr] = useState("");
-  const ok = Object.values(names).some((v) => v.trim());
   return (
-    <form className={className}
+    <form className="soft-login"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ok) return;
-        const id = softLogin(names.jimoty, names.line, names.facebook);
-        if (id === null) {
-          setErr(t("login.lineNeed", lang));
-          return;
-        }
-        setErr(""); setNames({ jimoty: "", line: "", facebook: "" });
+        const n = nick.trim();
+        if (!n) return;
+        const id = softLogin(mode === "jimoty" ? n : "", mode === "line" ? n : "", mode === "facebook" ? n : "");
+        if (id === null) { setErr(t("login.lineNeed", lang)); return; }
+        setErr(""); setNick("");
         onDone?.(id);
       }}>
+      <h3>{t("login.title", lang)}</h3>
+      <LineLoginLink ret={ret} onNavigate={onNavigate}>{t("login.lineBtn", lang)}</LineLoginLink>
+      <p className="or" role="separator">{t("login.or", lang)}</p>
+      <p className="hint">{t("login.hint", lang)}</p>
       <Seg label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Mode)}
-        opts={[["jimoty", t("login.jimoty", lang)], ["line", t("login.line", lang)],
-          ["facebook", t("login.facebook", lang)]]} />
-      <input value={names[mode]}
-        onChange={(e) => setNames((n) => ({ ...n, [mode]: e.target.value }))}
-        autoComplete="nickname" autoFocus={autoFocus} />
-      <button type="submit" className="cta go" disabled={!ok}>{t("login.signIn", lang)}</button>
+        opts={[["jimoty", t("login.jimoty", lang)], ["facebook", t("login.facebook", lang)], ["line", t("login.line", lang)]]} />
+      <div className="jm-row">
+        <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname"
+          placeholder={t("login.nick", lang)} aria-label={t("login.nick", lang)} />
+        <button type="submit" className="cta go" disabled={!nick.trim()}>OK</button>
+      </div>
       {err ? <p className="sw">{err}</p> : null}
-      <LineOrLogin onNavigate={claimShopId ? () => {
-        try { sessionStorage.setItem(CLAIM_KEY, claimShopId); } catch { /* ignore */ }
-      } : undefined} />
     </form>
+  );
+}
+
+/** Action-triggered login: the same form in a modal. Closes itself on nickname OK. */
+export function LoginMenu({ onClose, onDone, ...p }: Props & { onClose: () => void }) {
+  return (
+    <div className="mask" role="dialog" aria-modal="true" onClick={(e) => { e.stopPropagation(); onClose(); }}>
+      <div className="sheet login-menu" onClick={(e) => e.stopPropagation()}>
+        <SoftLoginForm {...p} onDone={(id) => { onClose(); onDone?.(id); }} />
+      </div>
+    </div>
   );
 }

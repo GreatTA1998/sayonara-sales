@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./item-comments.css";
-import { LineOrLogin } from "@/components/line-oauth";
+import { LoginMenu } from "@/components/soft-login";
 import { ensureAuth } from "@/lib/fb";
 import {
-  COMMENT_MAX, NAME_MAX, commentFail, commentWaitMs, deleteComment, listenComments,
+  COMMENT_MAX, commentFail, commentWaitMs, deleteComment, listenComments,
   postComment, type Comment, type CommentVia,
 } from "@/lib/comments";
 import { t, useLang } from "@/lib/lang";
@@ -47,7 +47,7 @@ function currentSource() {
   return {};
 }
 
-/** Public Q&A under an item. Name vs LINE uses the same または block as login. */
+/** Public Q&A under an item. Signed out, 「サインインして送信」 opens the shared login menu. */
 export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   shop: string; itemId: string; isOwner: boolean; itemName?: string;
 }) {
@@ -57,13 +57,13 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
   const ret = `/s/${shop}?item=${encodeURIComponent(itemId)}`;
   const [rows, setRows] = useState<Comment[] | null>(null);
   const [uid, setUid] = useState("");
-  const [guest, setGuest] = useState(readName);
   const [remembered, setRemembered] = useState(readName);
+  const [login, setLogin] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
-  useEffect(() => { const n = readName(); setGuest(n); setRemembered(n); }, []);
+  useEffect(() => { setRemembered(readName()); }, []);
   useEffect(() => {
     let dead = false;
     void ensureAuth().then((u) => { if (!dead) setUid(u.uid); }).catch(() => {});
@@ -84,7 +84,6 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     if (!name || !body) return;
     clearCommentDraft();
     setText(body);
-    setGuest((g) => g || d.name);
     let dead = false;
     void (async () => {
       setBusy(true); setMsg("");
@@ -105,10 +104,9 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop, itemId, lineUid]);
 
-  const name = (known || remembered || guest).trim();
-  const identified = isOwner || !!known || !!lineUid || !!remembered;
+  const name = (known || remembered).trim();
+  const identified = !!name;
   const hasText = !!text.trim();
-  const canSend = !!name && hasText && !busy;
 
   function failMsg(e: unknown) {
     const { key, code } = commentFail(e);
@@ -116,11 +114,8 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     return code ? `${base}（${code}）` : base;
   }
 
-  async function send(asOwner = isOwner) {
-    if (!canSend) {
-      if (hasText && !name) setMsg(t("cmt.needName", lang));
-      return;
-    }
+  async function send(asOwner = isOwner, name = (getName() || remembered).trim()) {
+    if (!name || !hasText || busy) return;
     if (!asOwner && commentWaitMs(shop) > 0) { setMsg(t("cmt.wait", lang)); return; }
     setBusy(true); setMsg("");
     try {
@@ -159,21 +154,24 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
     try { await deleteComment(shop, itemId, id); } catch (e) { setMsg(failMsg(e)); }
   }
 
-  const when = (ms: number) =>
-    new Date(ms).toLocaleString(lang === "ja" ? "ja-JP" : "en-US",
-      { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  /** 5分前 / 3 hours ago / 1日前 — built-in Intl, no library. */
+  const when = (ms: number) => {
+    const m = Math.min(0, Math.round((ms - Date.now()) / 60000));
+    const [n, u]: [number, Intl.RelativeTimeFormatUnit] = m > -60 ? [m, "minute"] : m > -1440 ? [Math.round(m / 60), "hour"] : [Math.round(m / 1440), "day"];
+    return lang === "ja" ? new Intl.RelativeTimeFormat("ja").format(n, u).replace(/\s/g, "") : new Intl.RelativeTimeFormat("en").format(n, u);
+  };
 
   return (
     <section className="cmt" aria-label={t("cmt.title", lang)}>
       <h3 className="cmt-h">{t("cmt.title", lang)}{rows?.length ? ` (${rows.length})` : ""}</h3>
       {rows === null ? (msg ? <p className="err">{msg}</p> : <p className="cmt-pending" aria-busy="true" />) : null}
-      {rows && !rows.length && !msg ? <p className="hint">{t("cmt.empty", lang)}</p> : null}
       {rows && rows.length > 0 ? (
         <ul className="cmt-list">
           {rows.map((c) => (
             <li key={c.id} className={c.seller ? "cmt-row seller" : "cmt-row"}>
               <div className="cmt-meta">
-                <b>{c.name}</b>
+                {c.seller ? <b>{c.name}</b> : <details className="cmt-name"><summary><b>{c.name}</b></summary>
+                  <p className="menu-pop pane hint">{c.via ? `${VIA_LBL[c.via][lang === "ja" ? 0 : 1]}: ${c.name} · ` : ""}{t(c.lineUid ? "cmt.lineYes" : "cmt.lineNo", lang)}</p></details>}
                 {c.seller ? <span className="cmt-tag">{t("cmt.seller", lang)}</span> : null}
                 {c.via && !c.seller ? (
                   <span className={`cmt-via ${c.via}`} title={VIA_LBL[c.via][lang === "ja" ? 0 : 1]}>
@@ -191,24 +189,15 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         </ul>
       ) : null}
       <div className="cmt-form">
-        {identified ? (
-          <p className="cmt-who">
-            <b>{name}</b>
-            {lineUid ? <span className="cmt-via line">LINE</span> : null}
-          </p>
-        ) : (
-          <>
-            <input value={guest} maxLength={NAME_MAX} placeholder={t("cmt.name", lang)} aria-label={t("cmt.name", lang)}
-              autoComplete="nickname" onChange={(e) => setGuest(e.target.value)} />
-            <LineOrLogin hint={t("cmt.lineHint", lang)} ret={ret} onNavigate={saveDraft} />
-          </>
-        )}
+        {identified ? <p className="cmt-who"><b>{name}</b>{lineUid ? <span className="cmt-via line">LINE</span> : null}</p> : null}
         <textarea value={text} maxLength={COMMENT_MAX} placeholder={t("cmt.ph", lang)} aria-label={t("cmt.ph", lang)}
           rows={2} onChange={(e) => setText(e.target.value)} />
         <div className="cmt-send">
           <p className={msg && rows ? "err" : "hint"} style={msg && rows ? { padding: 0 } : undefined}>{rows ? msg : ""}</p>
-          <button type="button" disabled={!canSend} onClick={() => void send(isOwner)}>{t("cmt.post", lang)}</button>
+          <button type="button" disabled={!hasText || busy}
+            onClick={() => (identified ? void send() : setLogin(true))}>{t(identified ? "cmt.post" : "cmt.login", lang)}</button>
         </div>
+        {login ? <LoginMenu ret={ret} onNavigate={saveDraft} onClose={() => setLogin(false)} onDone={() => void send()} /> : null}
       </div>
     </section>
   );

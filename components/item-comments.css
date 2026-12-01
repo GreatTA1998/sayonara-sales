@@ -2,14 +2,14 @@
 .cmt-h{margin:0;font-size:var(--t-sm);font-weight:var(--fw-bold);color:var(--c-muted)}
 .cmt-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .cmt-row{padding:8px 10px;border-radius:8px;background:#f1f1f1}
-.cmt-row.seller{background:#fff3df;border-left:3px solid var(--c-go)}
+.cmt-row.seller{background:#fff3df}
 .cmt-meta{display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-muted)}
-.cmt-meta b{font-size:var(--t-sm);color:var(--c);font-weight:var(--fw-bold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmt-name{position:relative;min-width:0}.cmt-name summary{list-style:none;cursor:pointer}.cmt-name summary::-webkit-details-marker{display:none}.cmt-name .menu-pop{left:0;right:auto;min-width:0;z-index:6;white-space:nowrap}.cmt-meta b{display:block;font-size:var(--t-sm);color:var(--c);font-weight:var(--fw-bold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmt-tag{flex:0 0 auto;padding:1px 6px;border-radius:999px;background:var(--c-go);color:var(--c);font-size:var(--t-xs);font-weight:var(--fw-bold)}
 .cmt-via{flex:0 0 auto;padding:1px 5px;border-radius:999px;font-size:var(--t-xs);font-weight:var(--fw-bold);line-height:1.2}.cmt-via.line{background:#06c755;color:#fff}.cmt-via.jimoty,.cmt-via.facebook{background:#ececec;color:var(--c-muted)}.cmt-del{margin-left:auto;padding:0 2px;border:0;background:transparent;color:var(--c-muted);font-size:var(--t-xs);text-decoration:underline;cursor:pointer}
 .cmt-txt{margin:2px 0 0;font-size:var(--t-sm);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}
 .cmt-form{display:flex;flex-direction:column;gap:6px}
-.cmt-form input,.cmt-form textarea{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;font-size:var(--t-base)}
+.cmt-form textarea{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;font-size:var(--t-base)}
 .cmt-form textarea{resize:vertical;min-height:3.2rem}
 .cmt-send{display:flex;gap:8px;align-items:center}
 .cmt-send .hint{flex:1;min-width:0}

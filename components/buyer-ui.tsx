@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
+import { byPrice, hiddenHintKey, Listings, ListingTools, money, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
+import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
 import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
@@ -11,13 +12,13 @@ import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from
 import { t, useLang } from "@/lib/lang";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
-  adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
+  adminPath, applyLineSession, getFacebookName, getId, getJimotyName, getLineName, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
-  bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
+  bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
-import { extHref, telHref } from "@/lib/sale";
+import { extHref } from "@/lib/sale";
 
 type Item = {
   id: string; name: string; price: number | null; note?: string;
@@ -30,7 +31,7 @@ type State = {
   address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
   days: string[]; slots: string[]; taken: Record<string, string[]>;
   moveOut?: string;
-  lineInviteUrl?: string | null; phone?: string | null; otherUrl?: string;
+  otherUrl?: string;
   items: Item[];
   itemOff?: number; rule?: string | null;
   published?: boolean; ownerUid?: string; ownerLineUid?: string;
@@ -41,13 +42,9 @@ type Props = {
   shop: string; /** Flatten padding when embedded on home. */ embed?: boolean;
   onReady?: () => void;
 };
-const CH = {
-  jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"],
-  line: ["LINE", "メッセージ送信済み", "LINE名"],
-  phone: ["電話", "メッセージ済み", "電話番号"],
-  facebook: ["Facebook", "メッセージ済み", "Facebook名"],
-  other: ["その他", "メッセージ済み", "お名前"],
-} as const;
+/** Contact comes from login: LINE OAuth, else the soft-login platform nickname. */
+const contactOf = (): [Method, string] => (getLineUid() ? ["line", getName()]
+  : getJimotyName() ? ["jimoty", getJimotyName()] : getFacebookName() ? ["facebook", getFacebookName()] : ["line", getLineName()]);
 
 /** Confirmed only — pending is disclaimer + still 依頼可. */
 const locked = (i: Item) => i.taken;
@@ -58,7 +55,6 @@ const mineKeys = (...extra: string[]) =>
 function toBuyerState(shop: string, s: Store): State {
   const days = bookableDays(s);
   const slots = shopSlots(s);
-  const contact = shopContact(shop, s);
   const off = shopItemOff(s);
   const taken: Record<string, string[]> = {};
   for (const d of days) taken[d] = takenSlots(s, d);
@@ -67,7 +63,6 @@ function toBuyerState(shop: string, s: Store): State {
     facebookUrl: s.facebookUrl || "", otherUrl: s.otherUrl || "",
     days, slots, taken,
     moveOut: s.moveOut || s.pickupTo || "",
-    lineInviteUrl: contact.lineInviteUrl || null, phone: contact.phone || null,
     published: shopPublished(shop, s), ownerUid: s.ownerUid, ownerLineUid: s.ownerLineUid,
     itemOff: off, rule: cartRule(off),
     items: s.items.filter((i) => !i.paused).map((it) => {
@@ -107,14 +102,13 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewPic, setViewPic] = useState<string | null>(null);
   const [checkout, setCheckout] = useState(false);
+  const [login, setLogin] = useState(false);
   const [slot, setSlot] = useState<string | null>(null);
-  const [method, setMethod] = useState<Method | null>(null);
   const [lineName, setLineName] = useState("");
   const knownName = useSyncExternalStore(subscribeAuth, getName, () => "");
   const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
   const myShop = useSyncExternalStore(subscribeAuth, getId, () => "");
   const lang = useLang();
-  const [chanOk, setChanOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -129,29 +123,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const myKeys = mineKeys(lineName);
   const jimotyUrl = (state?.jimotyUrl || "").trim();
   const facebookUrl = (state?.facebookUrl || "").trim();
-  const lineUrl = (state?.lineInviteUrl || "").trim();
-  const phoneDisp = (state?.phone || "").trim();
   const otherUrl = (state?.otherUrl || "").trim();
   const otherHref = extHref(otherUrl);
-  const canJimoty = !!jimotyUrl, canLine = !!lineUrl, canFb = !!facebookUrl;
-  const canOther = !!otherUrl;
-  const methodOpts = (
-    [["jimoty", canJimoty], ["facebook", canFb], ["line", canLine], ["other", canOther]] as const
-  ).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
-  const chanHref: Record<Method, string> = {
-    jimoty: jimotyUrl, facebook: facebookUrl, line: lineUrl, phone: telHref(phoneDisp), other: otherHref,
-  };
-  const chanLbl: Record<Method, string> = {
-    jimoty: "出品者のジモティー", facebook: "Facebook Marketplace", line: "LINE招待リンク",
-    phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl,
-  };
   const barMove = moveOutLeft(state?.moveOut ? [state.moveOut] : []);
   const loggedIn = !!(knownName || lineUid);
   const hardLine = !!lineUid;
   /** Own shop (ownerUid / soft pointer / LINE uid) → 出品を管理. */
   const isMine = ownedId === shop || myShop === shop
     || (!!lineUid && state?.ownerLineUid === lineUid);
-  const contactVal = lineName.trim();
 
   useEffect(() => {
     let fromUrl = "";
@@ -261,8 +240,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
   const cartTotal = Math.max(0, cartSub - cartOff);
-  const canSend = !!slot && !!method && !!contactVal && chanOk && pickedItems.length > 0
-    && ({ jimoty: canJimoty, facebook: canFb, line: canLine, phone: false, other: canOther }[method])
+  const canSend = !!slot && pickedItems.length > 0
     && (!after || day >= after);
   const rule = state?.rule || null;
 
@@ -326,7 +304,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
 
   async function book() {
     const itemIds = pickedItems.map((i) => i.id);
-    if (!itemIds.length || !slot || !method || !contactVal || busy || !canSend) return;
+    const [method, contact] = contactOf();
+    if (!itemIds.length || !slot || !contact.trim() || busy || !canSend) return;
     setBusy(true); setErr(null);
     setState((prev) => prev && {
       ...prev,
@@ -335,26 +314,22 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     });
     try {
       const data = await bookShop(shop, {
-        day, slot, itemIds, contactMethod: method, contact: contactVal,
+        day, slot, itemIds, contactMethod: method, contact,
         lineUid: lineUid || undefined,
       });
-      if (method === "jimoty" || method === "facebook"
-        || (method === "line" && !hardLine)) {
-        openShop(contactVal, method);
-      }
       pushBuy({
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
       });
       notifyOwnerRequest(shop, {
-        buyer: contactVal, items: Array.isArray(data.items) ? data.items.map(String) : [],
+        buyer: contact, items: Array.isArray(data.items) ? data.items.map(String) : [],
         day, slot,
       });
       setCheckout(false); setOpenId(null);
       setReceipt({ day, slot, total: data.total });
       setPicked(new Set());
       try { localStorage.removeItem(cartKey); } catch { /* ignore */ }
-      setSlot(null); setMethod(null); setChanOk(false);
+      setSlot(null);
     } catch (e) { setErr(e instanceof Error ? e.message : "失敗しました"); }
     finally { setBusy(false); }
   }
@@ -394,10 +369,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           onClick={() => {
             const n = getName();
             if (n) setLineName(n);
-            setOpenId(null); setSlot(null);
-            setMethod(canJimoty ? "jimoty" : canFb ? "facebook" : canLine ? "line"
-              : canOther ? "other" : null);
-            setChanOk(false); setErr(null); setCheckout(true);
+            setOpenId(null); setSlot(null); setErr(null); setCheckout(true);
           }}>
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
@@ -540,42 +512,13 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             )).concat(waitItems.map((i) => (
               <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span>{money(i.price)}</span></li>
             )))}</ul>
-            <div className="field contact"><span>連絡方法</span>
-              {!methodOpts.length ? (
-                <p className="sw">出品者の連絡先が未設定です。しばらくしてから再度お試しください。</p>
-              ) : (
-                <>
-                  <Seg label="連絡方法" value={method || ""} onPick={(v) => { setMethod(v as Method); setChanOk(false); }}
-                    opts={methodOpts} />
-                  {method && <>
-                    <div className="linebox">
-                      {chanHref[method] ? (
-                        <a className={`linelink${method === "facebook" ? " fb" : ""}`} target="_blank" rel="noopener noreferrer"
-                          href={chanHref[method]}>{chanLbl[method]}</a>
-                      ) : <span className="linelink">{chanLbl[method]}</span>}
-                      <label className="late-check"><input type="checkbox" checked={chanOk}
-                        onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
-                    </div>
-                    <label className="float"><span>{CH[method][2]}</span>
-                      <input value={lineName} onChange={(e) => setLineName(e.target.value)}
-                        placeholder={method === "phone" ? "080-0000-0000" : "表示名"}
-                        inputMode={method === "phone" ? "tel" : "text"} autoComplete="nickname"
-                        enterKeyHint="done" /></label>
-                  </>}
-                </>
-              )}
-            </div>
             {err && <div className="err">{err}</div>}
-            {method === "jimoty" && !hardLine && (
-              <>
-                <p className="hint">{t("buy.lineOpt", lang)}</p>
-                <LineLoginLink>{t("buy.lineLogin", lang)}</LineLoginLink>
-              </>
-            )}
             </div>
             <div className="sheet-actions">
             <button type="button" className={`cta${canSend ? " go" : ""}`} disabled={busy || !canSend}
-              onClick={book}>{busy ? "送信中…" : "引き取りを依頼"}</button>
+              onClick={() => (loggedIn ? void book() : setLogin(true))}>{busy ? "送信中…" : t(loggedIn ? "buy.cta" : "buy.login", lang)}</button>
+            {login ? <LoginMenu onClose={() => setLogin(false)}
+              onDone={() => void book()} /> : null}
             </div>
           </div>
         </div>
