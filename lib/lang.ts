@@ -40,7 +40,7 @@ const S: Record<string, [string, string]> = {
   "login.lineNeed": ["このアカウントはLINEログインが必要です", "This account requires LINE login"],
   "login.hint": ["任意：あとでLINEでアカウントを保護できます", "Optional: secure this account with LINE later"],
   "home.slogan": ["効率的なお引越しセール", "Efficient move-out sales"],
-  "home.prose": ["引っ越しセールを、URLひとつでどこにでもシェア。空き状況がひと目でわかり、キャンセル待ちにも登録できます。やりとりと受け渡しは、いつものアプリで。", "Share your moving sale anywhere with a URL. Buyers see what's available upfront and can join a waitlist in case someone cancels. Message and finish back on the apps you already use."],
+  "home.prose": ["引っ越しセールを、URLひとつでどこにでもシェア。買い手は品が受付中かをリアルタイムで確認でき、引き取りの依頼はすべて1ページで見られます。やりとりは、いつものアプリで。", "Share your moving sale anywhere with a URL. Buyers know if items are available in realtime, and you can see all their pick-up requests on one page. Message with apps you already use."],
   "home.tabs": ["ショップ一覧", "Shops"],
   "home.copy": ["URLコピー", "Copy URL"],
   "home.copied": ["コピーしました", "Copied"],
