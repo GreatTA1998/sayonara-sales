@@ -55,7 +55,7 @@ const S: Record<string, [string, string]> = {
   "splash.note": ["アカウント設定でいつでも変更できます。", "You can change this anytime in account settings."],
   "lang.ja": ["日本語", "日本語"],
   "lang.en": ["英語", "English"],
-  "buy.cta": ["カート", "Cart"],
+  "buy.cta": ["引き取りを依頼", "Request pickup"],
   "buy.empty": ["カートは空です", "Your cart is empty"],
   "buy.lineOpt": ["任意：通知はLINEログインで", "Optional: LINE login for alerts"],
   "buy.lineLogin": ["LINEでログイン", "Log in with LINE"],

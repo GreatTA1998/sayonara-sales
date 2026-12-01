@@ -546,11 +546,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                       <label className="late-check"><input type="checkbox" checked={chanOk}
                         onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
                     </div>
-                    {method === "jimoty" ? (
-                      <p className="hint">ジモティーから来た方は、できればジモティー上で取引を完了してください。</p>
-                    ) : method === "line" ? (
-                      <p className="hint">ジモティーのアカウントをお持ちでない方向けです。</p>
-                    ) : null}
                     <label className="float"><span>{CH[method][2]}</span>
                       <input value={lineName} onChange={(e) => setLineName(e.target.value)}
                         placeholder={method === "phone" ? "080-0000-0000" : "表示名"}
