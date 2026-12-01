@@ -50,6 +50,8 @@ const S: Record<string, [string, string]> = {
   "claim.other": ["すでに別のショップをクレーム済みです（1アカウント1ショップ）", "You already claimed another shop (one shop per account)"],
   "claim.ask": ["このショップはまだ未クレームです。オーナーならクレーム", "This shop is unclaimed. Owner? Claim it"],
   "claim.login": ["このショップはまだ未クレームです。オーナーならログインしてクレーム", "This shop is unclaimed. Owner? Log in and claim"],
+  "tips.title": ["出品のコツ", "Selling tips"],
+  "tips.body": ["・Muse・Grok Bot・ClaudeなどのAIエージェントで、ジモティーにも同時掲載できます。ジモティーはリンクを載せられないので、ショップURLはジモティーのプロフィールに書き、出品文に「プロフィールにお知らせあり」と添えましょう。\n・冷蔵庫などの大型品は、プロの引き取り業者へ。買取価格が良く、搬出も任せられます。\n・テニス用品やバイクなどの専門品は、買取専門店へ。引き取りに来てくれる店もあります。", "• Use an AI agent like Muse, Grok Bot or Claude to crosspost to Jimoty. Jimoty blocks links, so put your shop URL in your Jimoty profile and mention in each listing that there's a notice there.\n• For large items like fridges, use a professional pickup service. They pay better and handle the carrying.\n• For specialty items like tennis gear or motorcycles, try a trade-in shop. Some will come to pick up."],
   "claim.manage": ["出品を管理", "Manage listings"],
   "splash.msg": ["このストアは日本語です。{lang}に翻訳しますか？", "This store is in Japanese. Translate to {lang}?"],
   "splash.yes": ["{lang}に翻訳", "Translate to {lang}"],

@@ -1152,10 +1152,8 @@ export default function ShopAdminView({ shop, name }: Props) {
       )}
 
       {!empty && (
-        <p className="hint jm-muse">
-          無料だから、僕は
-          <a href="https://muse.ai" target="_blank" rel="noopener noreferrer">Muse AI</a>
-          をおすすめ。ジモティへ自動掲載・定期同期・メッセージ返信もできるよ。
+        <div className="hint jm-muse">
+          <details className="tips"><summary className="share">{t("tips.title", lang)}</summary><span className="menu-pop pane hint">{t("tips.body", lang)}</span></details>
           <button type="button" className="share"
             onClick={() => copyText(musePrompt(shop, bio, items))}>ジモティー横断投稿プロンプトをコピー</button>
           <span className="save-more">
@@ -1190,7 +1188,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               </div>
             )}
           </span>
-        </p>
+        </div>
       )}
       <SquareCam open={camOpen}
         tip={camItemId ? undefined : "1枚＝1出品。名前はあとで。"}
