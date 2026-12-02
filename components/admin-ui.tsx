@@ -22,7 +22,7 @@ import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
 import {
-  ELTON_SHOP, claimDayTally, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
+  ELTON_SHOP, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
   wardAddress as kuFull, wardStem as kuStem,
   type Store,
 } from "@/lib/store";
@@ -73,7 +73,7 @@ function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: 
   const done = c.status === "picked_up";
   return (
     <li>
-      <button type="button" className={`tl-r pickup${done ? " done" : ""}`} onClick={() => onOpen(c.id)}>
+      <button type="button" className={`tl-r pickup${done ? " done" : c.status === "requested" ? " req" : ""}`} onClick={() => onOpen(c.id)}>
         <span className="tl-slot">
           <span className="tl-time">{slotTime(c.slot) || "—"}</span>
           {done ? <span className="tl-st">引取済</span> : null}
@@ -84,6 +84,7 @@ function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: 
             : <span key={t.id} className="tl-ph" aria-hidden="true">{t.initial}</span>)}
           {more > 0 ? <span className="tl-more" aria-label={`他${more}点`}>+{more}</span> : null}
           <span className="tl-sum">{claimWho(c)}</span>
+          {c.status === "requested" ? <span className="tl-soon tl-req" /> : null}
         </span>
       </button>
     </li>
@@ -996,6 +997,7 @@ export default function ShopAdminView({ shop, name }: Props) {
           <div className="claims-h">{title}{title === "引き取り予定" && (
             <CalSync shop={shop} onSubscribe={() => void addCal()} show={show} />
           )}</div>
+          {title === "引き取り予定" && <p className="hint">{t("cal.lag", lang)}</p>}
           {title === "引き取り予定" && hasDone && (
             <label className="late-check"><input type="checkbox" checked={showDone}
               onChange={(e) => setShowDone(e.target.checked)} />引取済を表示</label>
@@ -1008,7 +1010,6 @@ export default function ShopAdminView({ shop, name }: Props) {
                   <li key={g.day} className="tl-group">
                     <div className="tl-day">
                       <span className="tl-day-d">{dayLbl(g.day)}{soon ? <span className="tl-soon">{soon}</span> : null}</span>
-                      <span className="tl-day-n">{claimDayTally(g.left, g.claims.length)}</span>
                     </div>
                     <ol>
                       {g.claims.map((c) => <ClaimRow key={c.id} c={c} items={data?.items || []} onOpen={openClaim} />)}
