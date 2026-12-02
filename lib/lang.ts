@@ -55,7 +55,7 @@ const S: Record<string, [string, string]> = {
   "claim.ask": ["このショップはまだ未クレームです。オーナーならクレーム", "This shop is unclaimed. Owner? Claim it"],
   "claim.login": ["このショップはまだ未クレームです。オーナーならログインしてクレーム", "This shop is unclaimed. Owner? Log in and claim"],
   "cal.add": ["カレンダーに追加", "Add to calendar"],
-  "cal.lag": ["反映に数時間かかることがあります。直前の変更はこのページで確認を", "Updates can take a few hours. Check last-minute changes here"],
+  "cal.lag": ["反映に数時間かかることがあります。\n直前の変更はこのページで確認を", "Updates can take a few hours.\nCheck last-minute changes here"],
   "cal.sync": ["Googleカレンダーと自動同期", "Auto-sync with Google Calendar"],
   "cal.sync.d": ["予約がすぐ反映されます", "Bookings appear instantly"],
   "cal.sub": ["購読リンクで追加", "Subscribe via link"],

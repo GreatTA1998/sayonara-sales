@@ -248,6 +248,11 @@ export default function ShopAdminView({ shop, name }: Props) {
     }, { seed: true });
     return unsub;
   }, [shop, applySnap, show]);
+
+  useEffect(() => {
+    try { if (!sessionStorage.getItem("ss-cal-lag-pend")) return; sessionStorage.removeItem("ss-cal-lag-pend"); } catch { return; }
+    noteCalLag();
+  }, []);
   useEffect(() => () => {
     if (addrTimer.current) clearTimeout(addrTimer.current);
     if (editTimer.current) { clearTimeout(editTimer.current); editTimer.current = null; }
@@ -928,14 +933,18 @@ export default function ShopAdminView({ shop, name }: Props) {
     show(`コピーしました\n${p}${p.length < t.length ? "…" : ""}`, "ok");
   };
 
+  function noteCalLag() {
+    try { if (localStorage.getItem("ss-cal-lag")) return; localStorage.setItem("ss-cal-lag", "1"); } catch { return; }
+    show(t("cal.lag", lang), "ok");
+  }
   async function addCal() {
     const ios = /iPhone|iPad/.test(navigator.userAgent);
     const w = ios ? null : window.open("about:blank", "_blank");
     try {
       const webcal = (await calendarLink(shop)).replace(/^https?:\/\//, "webcal://");
       // cid must be webcal (https cid fails). iPhone/iPad: webcal stays in this tab.
-      if (ios) location.href = webcal;
-      else if (w) { w.opener = null; w.location.href = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`; }
+      if (ios) { try { sessionStorage.setItem("ss-cal-lag-pend", "1"); } catch {} location.href = webcal; }
+      else if (w) { w.opener = null; w.location.href = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`; noteCalLag(); }
       else show("失敗しました", "err");
     } catch { w?.close(); show("失敗しました", "err"); }
   }
@@ -997,7 +1006,6 @@ export default function ShopAdminView({ shop, name }: Props) {
           <div className="claims-h">{title}{title === "引き取り予定" && (
             <CalSync shop={shop} onSubscribe={() => void addCal()} show={show} />
           )}</div>
-          {title === "引き取り予定" && <p className="hint">{t("cal.lag", lang)}</p>}
           {title === "引き取り予定" && hasDone && (
             <label className="late-check"><input type="checkbox" checked={showDone}
               onChange={(e) => setShowDone(e.target.checked)} />引取済を表示</label>
