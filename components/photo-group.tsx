@@ -104,7 +104,7 @@ export default function PhotoGroup({ shots, onBack, onList }: {
     <div className="scam" role="dialog" aria-modal="true" aria-label={t("pg.title", lang)}>
       <header className="scam-h">
         <button type="button" className="scam-x" aria-label="戻る" onClick={() => onBack(rows.flat())}>‹</button>
-        <span className="scam-title">{t("pg.title", lang)}</span>
+        <span className="scam-title">{t("pg.title", lang)}<small>{t("pg.hint", lang)}</small></span>
         <span className="scam-x" aria-hidden="true" />
       </header>
 
