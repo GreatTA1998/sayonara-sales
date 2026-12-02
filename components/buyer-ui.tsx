@@ -231,6 +231,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     if (!next.includes(day)) { setDay(next[0]); setSlot(null); }
   }, [state?.days, after, day]);
   const offerSlots = state?.slots || [];
+  const customOn = !!slot && !offerSlots.includes(slot);
   /** Quick picks or any minute (like 日程変更); only an overlap with a booked time blocks. */
   const clash = !!slot && slotTaken(state?.taken?.[day] || [], slot);
   const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
@@ -487,9 +488,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                     </button>
                   );
                 })}
+                <label className={`slot pick${customOn ? " on" : ""}`}>
+                  <span className="slot-t">{customOn ? slot : "他の時間"}</span>
+                  <input type="time" step={60} value={customOn ? slot || "" : ""}
+                    aria-label="他の時間"
+                    onChange={(e) => setSlot(slotTime(e.target.value) || null)}
+                    onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* already open */ } }} />
+                </label>
               </div>
-              <input className="tp-input rs-time" type="time" step={60} value={slot || ""}
-                aria-label="時間" onChange={(e) => setSlot(slotTime(e.target.value) || null)} />
               {clash ? <p className="sw">その時間帯は埋まっています</p> : null}
             </div>
             {afterBlocks && after ? (
