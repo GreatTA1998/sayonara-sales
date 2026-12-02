@@ -928,13 +928,13 @@ export default function ShopAdminView({ shop, name }: Props) {
     show(`コピーしました\n${p}${p.length < t.length ? "…" : ""}`, "ok");
   };
 
-  async function copyCal(rotate = false) {
+  async function addCal(rotate = false) {
     if (rotate && !confirm(t("cal.ask", lang))) return;
     try {
-      const url = calendarLink(shop, rotate), blob = (u: string) => new Blob([u], { type: "text/plain" });
-      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then(blob) })]);
-      else await navigator.clipboard.writeText(await url);
-      show(t("cal.ok", lang), "ok");
+      const webcal = (await calendarLink(shop, rotate)).replace(/^https?:\/\//, "webcal://");
+      // cid must be webcal (https cid fails). iPhone/iPad: webcal opens Calendar.
+      location.href = /iPhone|iPad/.test(navigator.userAgent) ? webcal
+        : `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
     } catch { show("失敗しました", "err"); }
   }
 
@@ -990,9 +990,15 @@ export default function ShopAdminView({ shop, name }: Props) {
         </section>
       )}
 
-      {([["依頼", requests], ["引き取り予定", pending]] as const).map(([title, list]) => (list.length > 0 || (title === "引き取り予定" && hasDone)) && (
+      {([["依頼", requests], ["引き取り予定", pending]] as const).map(([title, list]) => (list.length > 0 || title === "引き取り予定") && (
         <section key={title} className="claims">
           <div className="claims-h">{title}</div>
+          {title === "引き取り予定" && (
+            <p className="hint">
+              <button type="button" onClick={() => void addCal()}>{t("cal.copy", lang)}</button>
+              {" · "}<button type="button" onClick={() => void addCal(true)}>{t("cal.rotate", lang)}</button>
+            </p>
+          )}
           {title === "引き取り予定" && hasDone && (
             <label className="late-check"><input type="checkbox" checked={showDone}
               onChange={(e) => setShowDone(e.target.checked)} />引取済を表示</label>
@@ -1273,10 +1279,6 @@ export default function ShopAdminView({ shop, name }: Props) {
             void saveSlots([...slots, t].sort());
             setSlotOpen(false);
           }} />
-        <p className="hint">
-          <button type="button" onClick={() => void copyCal()}>{t("cal.copy", lang)}</button>
-          {" · "}<button type="button" onClick={() => void copyCal(true)}>{t("cal.rotate", lang)}</button>
-        </p>
         <label className="float"><span>内見動画 任意 · 30秒まで</span>
           <input type="file" accept="video/*" disabled={muxBusy}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMux(shop, f); }} /></label>

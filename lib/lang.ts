@@ -54,7 +54,6 @@ const S: Record<string, [string, string]> = {
   "cal.copy": ["予定をカレンダーに連携", "Sync pickups to calendar"],
   "cal.rotate": ["リンクを再発行", "New link"],
   "cal.ask": ["今のリンクは使えなくなります。再発行しますか？", "The current link will stop working. Make a new one?"],
-  "cal.ok": ["コピーしました。Googleカレンダー › 他のカレンダー › URLで追加 に貼り付けてください。予約済みの引き取りだけ表示され、反映には数時間〜1日かかります。", "Copied. In Google Calendar go to Other calendars › From URL and paste it. Only booked pickups show, and updates can take hours to a day."],
   "tips.title": ["出品のコツ", "Selling tips"],
   "tips.body": ["・Muse・Grok Bot・ClaudeなどのAIエージェントで、ジモティーにも同時掲載できます。ジモティーはリンクを載せられないので、ショップURLはジモティーのプロフィールに書き、出品文に「プロフィールにお知らせあり」と添えましょう。\n・冷蔵庫などの大型品は、プロの引き取り業者へ。買取価格が良く、搬出も任せられます。\n・テニス用品やバイクなどの専門品は、買取専門店へ。引き取りに来てくれる店もあります。", "• Use an AI agent like Muse, Grok Bot or Claude to crosspost to Jimoty. Jimoty blocks links, so put your shop URL in your Jimoty profile and mention in each listing that there's a notice there.\n• For large items like fridges, use a professional pickup service. They pay better and handle the carrying.\n• For specialty items like tennis gear or motorcycles, try a trade-in shop. Some will come to pick up."],
   "claim.manage": ["出品を管理", "Manage listings"],
