@@ -990,9 +990,15 @@ export default function ShopAdminView({ shop, name }: Props) {
         </section>
       )}
 
-      {([["依頼", requests], ["引き取り予定", pending]] as const).map(([title, list]) => (list.length > 0 || (title === "引き取り予定" && hasDone)) && (
+      {([["依頼", requests], ["引き取り予定", pending]] as const).map(([title, list]) => (list.length > 0 || title === "引き取り予定") && (
         <section key={title} className="claims">
           <div className="claims-h">{title}</div>
+          {title === "引き取り予定" && (
+            <p className="hint">
+              <button type="button" onClick={() => void copyCal()}>{t("cal.copy", lang)}</button>
+              {" · "}<button type="button" onClick={() => void copyCal(true)}>{t("cal.rotate", lang)}</button>
+            </p>
+          )}
           {title === "引き取り予定" && hasDone && (
             <label className="late-check"><input type="checkbox" checked={showDone}
               onChange={(e) => setShowDone(e.target.checked)} />引取済を表示</label>
@@ -1273,10 +1279,6 @@ export default function ShopAdminView({ shop, name }: Props) {
             void saveSlots([...slots, t].sort());
             setSlotOpen(false);
           }} />
-        <p className="hint">
-          <button type="button" onClick={() => void copyCal()}>{t("cal.copy", lang)}</button>
-          {" · "}<button type="button" onClick={() => void copyCal(true)}>{t("cal.rotate", lang)}</button>
-        </p>
         <label className="float"><span>内見動画 任意 · 30秒まで</span>
           <input type="file" accept="video/*" disabled={muxBusy}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMux(shop, f); }} /></label>
