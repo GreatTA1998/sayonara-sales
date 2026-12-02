@@ -80,6 +80,7 @@ const S: Record<string, [string, string]> = {
   "lang.ja": ["日本語", "日本語"],
   "lang.en": ["英語", "English"],
   "buy.cta": ["引き取りを依頼", "Request pickup"],
+  "buy.headerCta": ["引取依頼", "Request"],
   "buy.lineMessaged": ["メッセージ送信済み", "Messaged"],
   "badge.req": ["依頼中", "Requested"],
   "badge.booked": ["予約済", "Reserved"],

@@ -7,10 +7,10 @@ import { ShopBell } from "@/components/shop-bell";
 import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
-import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
+import { afterLbl, dayLbl, daysBetween, tokyoYmd } from "@/lib/days";
 import { WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
-import { t, useLang } from "@/lib/lang";
+import { isJa, t, useLang } from "@/lib/lang";
 import { CHECKOUT_PLATFORMS, platformOpts } from "@/lib/platforms";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
@@ -139,7 +139,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const sellerLbl: Record<Method, string> = { line: lineUrl ? "LINE招待リンク" : "", craigslist, facebook: facebookUrl ? "Facebook Marketplace" : "", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "" };
   const sellerOf = (m: Method) => ({ href: sellerHref[m], lbl: sellerLbl[m] });
   const hasSeller = (m: Method) => !!(sellerOf(m).href || sellerOf(m).lbl);
-  const barMove = moveOutLeft(state?.moveOut ? [state.moveOut] : []);
+  const left = state?.moveOut ? daysBetween(tokyoYmd(), state.moveOut).length : 0;
+  const barMove = !left ? "" : isJa(lang) ? (left > 1 ? `退去まで${left - 1}日` : "今日退去") : left === 1 ? "Out today" : `Out in ${left - 1} day${left === 2 ? "" : "s"}`;
   const loggedIn = !!(knownName || lineUid);
   const hardLine = !!lineUid;
   /** Own shop (ownerUid / soft pointer / LINE uid) → 出品を管理. */
@@ -371,14 +372,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         <span className="span">{barMove}</span>
         <span className="bar-end">
         <ShopBell shop={shop} />
-        <button type="button" className="req cart" aria-label={`${t("buy.cta", lang)} (${pickedItems.length})`}
+        <button type="button" className="req cart" aria-label={`${t("buy.headerCta", lang)} (${pickedItems.length})`}
           onClick={() => {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
             setMethod("line");
           }}>
-          <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
+          <span className="cart-ico-wrap" aria-hidden="true"><svg className="cart-ico" viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg><span className="cart-count">{pickedItems.length}</span></span>{t("buy.headerCta", lang)}
         </button>
         </span>
       </header>

@@ -39,8 +39,3 @@ export function addDays(ymd: string, n: number) {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-export function moveOutLeft(days: string[]) {
-  if (!days.length) return "";
-  const left = daysBetween(tokyoYmd(), days[days.length - 1]);
-  return left.length ? `退去まであと${left.length - 1}日` : "";
-}

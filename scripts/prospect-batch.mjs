@@ -86,7 +86,7 @@ async function shoot(browser, shopUrl, file) {
         return localStorage.getItem(key) === "en"
           && document.documentElement.lang === "en"
           && text.includes("Help")
-          && text.includes("Request pickup")
+          && (document.querySelector(".req.cart")?.textContent || "").includes("Request")
           && !document.querySelector(".lang-splash");
       }, SHOT.langKey, { timeout: 20_000 });
     } catch { /* englishOk records the miss */ }
@@ -96,7 +96,7 @@ async function shoot(browser, shopUrl, file) {
         saved: localStorage.getItem(key),
         lang: document.documentElement.lang,
         help: text.includes("Help"),
-        cta: text.includes("Request pickup"),
+        cta: (document.querySelector(".req.cart")?.textContent || "").includes("Request"),
         splash: !!document.querySelector(".lang-splash"),
       };
     }, SHOT.langKey);
