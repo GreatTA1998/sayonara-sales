@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useRouter } from "next/navigation";
 import { DateField, Icon, IconBtn } from "@/components/icons";
 import { byPrice, hiddenHintKey, Listings, ListingTools, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems, type PhotoItem } from "@/components/photo-listing";
+import { CalSync } from "@/components/cal-sync";
 import SquareCam from "@/components/square-cam";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { Snack, useBodyScrollLock, useMaskDismiss, useSnack } from "@/components/snack";
@@ -993,10 +994,7 @@ export default function ShopAdminView({ shop, name }: Props) {
       {([["依頼", requests], ["引き取り予定", pending]] as const).map(([title, list]) => (list.length > 0 || title === "引き取り予定") && (
         <section key={title} className="claims">
           <div className="claims-h">{title}{title === "引き取り予定" && (
-            <button type="button" className="cal-add" onClick={() => void addCal()}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="2" stroke="currentColor" strokeWidth="1.25"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg>
-              {t("cal.add", lang)}
-            </button>
+            <CalSync shop={shop} onSubscribe={() => void addCal()} show={show} />
           )}</div>
           {title === "引き取り予定" && hasDone && (
             <label className="late-check"><input type="checkbox" checked={showDone}

@@ -294,6 +294,12 @@ await testEnv.clearFirestore();
   b.delete(doc(owner.db, "calFeeds", T)); b.set(doc(owner.db, "calFeeds", T2), { shopId: "10040" });
   check("owner rotates", (await outcome(b.commit())) === "ALLOW");
   check("old token gone", !(await getDoc(doc(owner.db, "calFeeds", T))).exists());
+  const sync = (db) => doc(db, "calSync", "10040");
+  check("signed-in server writes sync doc", (await outcome(setDoc(sync(other.db), { calendarId: "c", enc: "x", at: 1 }))) === "ALLOW");
+  check("sync doc rejects extra keys", (await outcome(setDoc(sync(other.db), { calendarId: "c", enc: "x", at: 1, shopId: "10040" }))).startsWith("DENY"));
+  check("server reads sync doc", (await outcome(getDoc(sync(other.db)))) === "ALLOW");
+  check("stranger cannot delete sync doc", (await outcome(deleteDoc(sync(other.db)))).startsWith("DENY"));
+  check("owner deletes sync doc", (await outcome(deleteDoc(sync(owner.db)))) === "ALLOW");
 }
 
 await testEnv.cleanup();
