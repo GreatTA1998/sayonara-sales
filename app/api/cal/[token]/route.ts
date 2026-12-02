@@ -1,7 +1,6 @@
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { shopIcs } from "@/lib/cal";
-import { serverDb } from "@/lib/fb-server";
-import { storeFromDocs } from "@/lib/store";
+import { serverDb, shopStore } from "@/lib/fb-server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     const feed = await getDoc(doc(db, "calFeeds", token));
     if (!feed.exists()) return none;
     const shop = String(feed.data().shopId);
-    const [items, claims] = await Promise.all(["items", "claims"].map((c) => getDocs(collection(db, "shops", shop, c))));
-    const rows = (q: typeof items) => q.docs.map((d) => ({ id: d.id, data: d.data() }));
-    return new Response(shopIcs(storeFromDocs({}, rows(items), rows(claims))), {
+    return new Response(shopIcs(await shopStore(db, shop)), {
       headers: {
         "content-type": "text/calendar; charset=utf-8",
         "cache-control": "private, max-age=300",

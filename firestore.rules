@@ -187,6 +187,13 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Optional Google Calendar sync: the server (anon-signed) stores only an AES-GCM-sealed refresh token. Owner may delete.
+    match /calSync/{shopId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.keys().hasOnly(['calendarId', 'enc', 'at']);
+      allow delete: if canAdmin(shopId);
+    }
+
     // OA push idempotency (server HMAC id). Signed-in create-once; clients cannot guess the id.
     match /linePushLog/{id} {
       allow get: if signedIn();

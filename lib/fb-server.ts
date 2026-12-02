@@ -3,8 +3,10 @@ import {
   connectAuthEmulator, getAuth, inMemoryPersistence, initializeAuth, signInAnonymously, type Auth,
 } from "firebase/auth";
 import {
-  connectFirestoreEmulator, getFirestore, initializeFirestore, memoryLocalCache, type Firestore,
+  collection, connectFirestoreEmulator, getDocs, getFirestore, initializeFirestore, memoryLocalCache, type Firestore,
 } from "firebase/firestore";
+
+import { storeFromDocs } from "./store";
 
 const NAME = "shop-builder";
 
@@ -57,4 +59,11 @@ async function open(): Promise<Firestore> {
   }
   if (!auth.currentUser) await signInAnonymously(auth);
   return db;
+}
+
+/** A shop's items + claims as a Store (for the ICS feed and the Google Calendar sync). */
+export async function shopStore(db: Firestore, shop: string) {
+  const [items, claims] = await Promise.all(["items", "claims"].map((c) => getDocs(collection(db, "shops", shop, c))));
+  const rows = (q: typeof items) => q.docs.map((d) => ({ id: d.id, data: d.data() }));
+  return storeFromDocs({}, rows(items), rows(claims));
 }

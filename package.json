@@ -16,7 +16,7 @@
     "test:rules": "npx firebase-tools emulators:exec --only firestore --project demo-sayonara \"node scripts/firestore-rules.test.mjs\"",
     "test:line": "tsx --test scripts/line-login.test.ts",
     "test:slots": "tsx --test scripts/slots.test.ts",
-    "test:cal": "tsx --test scripts/cal.test.ts",
+    "test:cal": "tsx --test scripts/cal.test.ts scripts/gcal.test.ts",
     "test:prospect": "node --test scripts/prospect.test.mjs",
     "test:claim-items": "tsx scripts/claim-items.test.ts",
     "test:claim-move": "npx firebase-tools emulators:exec --only firestore --project demo-sayonara \"tsx scripts/claim-move.test.ts\"",

@@ -24,6 +24,18 @@ import { planPromotion, waiterCovers, type Waiter } from "./waitlist";
 const asClaim = (id: string, data: Record<string, unknown>): Claim =>
   storeFromDocs({}, [], [{ id, data }]).claims[0];
 
+/** Optional Google Calendar sync: the server says if it is configured; mirroring is fire-and-forget. */
+let gcalFlag: Promise<boolean> | null = null;
+export const gcalOn = () => (gcalFlag ||= fetch("/api/gcal/status").then((r) => r.json()).then((j) => !!j.on).catch(() => false));
+export const calSyncOn = async (shop: string) => (await gcalOn()) && (await ensureAuth(), !!(await getDoc(doc(getDb(), "calSync", shop))).data()?.enc);
+/** Wrap a claim writer: once it resolves, ask the server to reconcile this shop's booked pickups into Google. */
+const mirrored = <A extends [string, ...unknown[]], R>(f: (...a: A) => Promise<R>, when: (...a: A) => boolean = () => true) =>
+  async (...a: A): Promise<R> => {
+    const r = await f(...a);
+    if (when(...a)) void gcalOn().then(async (on) => { if (on) await fetch("/api/gcal/sync", { method: "POST", body: JSON.stringify({ shop: parseShop(a[0]) }), keepalive: true }); }).catch(() => undefined);
+    return r;
+  };
+
 type ShopSnap = {
   meta: Record<string, unknown> | null;
   items: Map<string, Record<string, unknown>>;
@@ -326,7 +338,7 @@ async function setClaimItems(
  * (which is cancelled if left empty and `cancelEmpty`), paused / not-yet-available items are added.
  * Sold (引取済) items never move.
  */
-export async function addClaimItems(
+async function addClaimItemsRun(
   shop: string, id: string, addRaw: string[], opts: { force?: boolean; cancelEmpty?: boolean } = {}, db = getDb(),
 ) {
   const add = [...new Set(addRaw.map(String).filter(Boolean))];
@@ -390,7 +402,7 @@ export async function addClaimItems(
  * transaction, so a walk-in extra purchase can be recorded without a public listing.
  * The item is bound with claimId; booked requests therefore read as 予約済.
  */
-export async function addNewItemToClaim(
+async function addNewItemToClaimRun(
   shop: string, claimId: string, fields: { name: string; price: number | null }, db = getDb(),
 ): Promise<Item> {
   const name = String(fields.name || "").trim();
@@ -430,7 +442,7 @@ export async function calendarLink(shopRaw: string, rotate = false): Promise<str
 }
 
 /** Admin mutations — same action surface as old /api/admin. */
-export async function adminAct(shopRaw: string, body: Record<string, unknown>): Promise<unknown> {
+async function adminActRun(shopRaw: string, body: Record<string, unknown>): Promise<unknown> {
   const shop = parseShop(shopRaw);
   const user = await ensureAuth();
   const db = getDb();
@@ -730,7 +742,7 @@ export async function joinWaitLive(
 }
 
 /** Leave the back-up list for one item (a legacy all-items row leaves entirely). */
-export async function leaveWaitLive(shopRaw: string, itemId: string, accounts: string[]) {
+async function leaveWaitLiveRun(shopRaw: string, itemId: string, accounts: string[]) {
   const shop = parseShop(shopRaw);
   const keys = [...new Set(accounts.map((a) => a.trim()).filter(Boolean))];
   if (!keys.length) throw new Error("アカウントが必要です");
@@ -882,7 +894,7 @@ const softNames = () => new Set(
 );
 
 /** Buyer cancel / 日程変更 — buyerUid or soft contact name (みるく etc.). */
-export async function buyerClaimAct(shopRaw: string, body: {
+async function buyerClaimActRun(shopRaw: string, body: {
   action: "cancel" | "reschedule"; id: string; day?: string; slot?: string;
 }) {
   const shop = parseShop(shopRaw);
@@ -938,7 +950,7 @@ export async function loadBuyerPickup(shopRaw: string, claimId: string) {
 }
 
 /** Buyer book — creates requested claim; snapshot reconciles. */
-export async function bookShop(shopRaw: string, body: {
+async function bookShopRun(shopRaw: string, body: {
   day: string; slot: string; itemIds: string[]; contact: string; contactMethod: "jimoty" | "line" | "phone" | "facebook" | "other";
   lineUid?: string;
 }): Promise<{ code: string; day: string; slot: string; address: string; contact: string; contactMethod: string; total: number; items: string[] }> {
@@ -1014,3 +1026,12 @@ export async function bookShop(shopRaw: string, body: {
     };
   });
 }
+
+export const addClaimItems = mirrored(addClaimItemsRun);
+export const addNewItemToClaim = mirrored(addNewItemToClaimRun);
+export const leaveWaitLive = mirrored(leaveWaitLiveRun);
+export const buyerClaimAct = mirrored(buyerClaimActRun);
+export const bookShop = mirrored(bookShopRun);
+const PICKUP_ACTIONS = ["confirm", "picked_up", "items", "addItems", "addNewItem", "promote", "reschedule", "cancel", "remove"];
+/** Only writes that can change a booked pickup (or an item name shown in one) re-sync the calendar. */
+export const adminAct = mirrored(adminActRun, (_, b) => PICKUP_ACTIONS.includes(String(b.action)) || (b.action === "edit" && "name" in b));
