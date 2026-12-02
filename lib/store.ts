@@ -176,20 +176,14 @@ export function claimSoon(day: string, today = tokyoYmd()) {
 }
 
 /** Consecutive same-day runs. `list` should already be in byClaimWhen order. */
-export function groupClaimsByDay<T extends { day: string; status: string }>(list: T[]) {
-  const groups: { day: string; claims: T[]; left: number }[] = [];
+export function groupClaimsByDay<T extends { day: string }>(list: T[]) {
+  const groups: { day: string; claims: T[] }[] = [];
   for (const c of list) {
     const last = groups[groups.length - 1];
-    if (!last || last.day !== c.day) groups.push({ day: c.day, claims: [c], left: 0 });
+    if (!last || last.day !== c.day) groups.push({ day: c.day, claims: [c] });
     else last.claims.push(c);
   }
-  for (const g of groups) g.left = g.claims.filter((c) => c.status !== "picked_up").length;
   return groups;
-}
-
-/** Header tally: remaining pickups, or the group size when all are 引取済. */
-export function claimDayTally(left: number, total: number) {
-  return left > 0 ? `残り${left}件` : `${total}件`;
 }
 
 export function normalizeSlots(raw: unknown): string[] {
