@@ -928,13 +928,13 @@ export default function ShopAdminView({ shop, name }: Props) {
     show(`コピーしました\n${p}${p.length < t.length ? "…" : ""}`, "ok");
   };
 
-  async function copyCal(rotate = false) {
+  async function addCal(rotate = false) {
     if (rotate && !confirm(t("cal.ask", lang))) return;
     try {
-      const url = calendarLink(shop, rotate), blob = (u: string) => new Blob([u], { type: "text/plain" });
-      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then(blob) })]);
-      else await navigator.clipboard.writeText(await url);
-      show(t("cal.ok", lang), "ok");
+      const webcal = (await calendarLink(shop, rotate)).replace(/^https?:\/\//, "webcal://");
+      // cid must be webcal (https cid fails). iPhone/iPad: webcal opens Calendar.
+      location.href = /iPhone|iPad/.test(navigator.userAgent) ? webcal
+        : `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
     } catch { show("失敗しました", "err"); }
   }
 
@@ -995,8 +995,8 @@ export default function ShopAdminView({ shop, name }: Props) {
           <div className="claims-h">{title}</div>
           {title === "引き取り予定" && (
             <p className="hint">
-              <button type="button" onClick={() => void copyCal()}>{t("cal.copy", lang)}</button>
-              {" · "}<button type="button" onClick={() => void copyCal(true)}>{t("cal.rotate", lang)}</button>
+              <button type="button" onClick={() => void addCal()}>{t("cal.copy", lang)}</button>
+              {" · "}<button type="button" onClick={() => void addCal(true)}>{t("cal.rotate", lang)}</button>
             </p>
           )}
           {title === "引き取り予定" && hasDone && (
