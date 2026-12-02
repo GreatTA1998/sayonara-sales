@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { ShopBell } from "@/components/shop-bell";
+import { CartCountIcon } from "@/components/cart-ico";
 import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
@@ -379,7 +380,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
             setMethod("line");
           }}>
-          <span className="cart-ico-wrap" aria-hidden="true"><svg className="cart-ico" viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg><span className="cart-count">{pickedItems.length}</span></span>{t("buy.headerCta", lang)}
+          <CartCountIcon n={pickedItems.length} />{t("buy.headerCta", lang)}
         </button>
         </span>
       </header>
