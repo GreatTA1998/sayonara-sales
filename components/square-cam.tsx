@@ -1,16 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useBodyScrollLock } from "@/components/snack";
+import PhotoGroup, { type Shot } from "@/components/photo-group";
 import { compressImage } from "@/lib/compress";
+import { t, useLang } from "@/lib/lang";
 
-type Shot = { url: string; file: File };
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** Each shutter (and album pick) — parent queues async create/upload. */
-  onShot: (file: File) => void;
-  /** Create-listing tip under header; omit for edit/append. */
-  tip?: string;
+  /** 次へ / 出品: photos grouped per listing (append mode: one group). */
+  onDone: (groups: File[][]) => void;
+  /** Append mode: the listing's current photos (shown first) and ×. Omit to create new listings. */
+  existing?: string[];
+  onRemoveExisting?: (url: string) => void;
   /** Edit/append: 0-radius viewfinder inset to match strip padding; create keeps rounded. */
   sharp?: boolean;
 };
@@ -77,7 +79,8 @@ async function squareFromVideo(video: HTMLVideoElement): Promise<File> {
 }
 
 /** Mercari-like 1:1 camera: shutter stays square; album keeps full frame (letterbox in UI). */
-export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) {
+export default function SquareCam({ open, onClose, onDone, existing, onRemoveExisting, sharp }: Props) {
+  const lang = useLang();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const albumRef = useRef<HTMLInputElement>(null);
@@ -88,6 +91,7 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [ready, setReady] = useState(false);
+  const [group, setGroup] = useState(false);
   useBodyScrollLock(open);
 
   function stopStream() {
@@ -161,11 +165,13 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
       clearShots();
       setTab("cam");
       setErr(null);
+      setGroup(false);
       return;
     }
+    if (group) return;
     void startCam(facing);
     return () => { stopStream(); };
-  }, [open, facing]);
+  }, [open, facing, group]);
 
   async function shutter() {
     const v = videoRef.current;
@@ -176,7 +182,6 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
       const file = await squareFromVideo(v);
       const url = URL.createObjectURL(file);
       setShots((s) => [...s, { url, file }]);
-      onShot(file);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "撮影に失敗しました");
     } finally {
@@ -195,11 +200,14 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
     onClose();
   }
 
-  function done() {
-    stopStream();
-    // Keep object URLs only in parent listings; strip URLs can go.
-    clearShots();
-    onClose();
+  function finish(groups: File[][]) {
+    close();
+    onDone(groups);
+  }
+
+  function unshot(url: string) {
+    URL.revokeObjectURL(url);
+    setShots((s) => s.filter((x) => x.url !== url));
   }
 
   async function onAlbum(files: File[]) {
@@ -210,7 +218,6 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
           const file = await compressImage(raw);
           const url = URL.createObjectURL(file);
           setShots((s) => [...s, { url, file }]);
-          onShot(file);
         } catch (e) {
           setErr(e instanceof Error ? e.message : "アルバム写真の処理に失敗しました");
         }
@@ -222,15 +229,17 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
   }
 
   if (!open) return null;
+  if (group) {
+    return <PhotoGroup shots={shots} onBack={(left) => { setShots(left); setGroup(false); }} onList={finish} />;
+  }
 
   return (
     <div className="scam" role="dialog" aria-modal="true" aria-label="カメラ">
       <header className="scam-h">
         <button type="button" className="scam-x" aria-label="閉じる" onClick={close}>×</button>
         <span className="scam-title">カメラ</span>
-        <button type="button" className="scam-next" disabled={!shots.length} onClick={done}>次へ</button>
+        <button type="button" className="scam-next" disabled={!shots.length} onClick={() => (existing ? finish([shots.map((x) => x.file)]) : setGroup(true))}>次へ</button>
       </header>
-      {tip ? <p className="scam-tip hint">{tip}</p> : null}
 
       <div className={`scam-view${sharp ? " sharp" : ""}`}>
         <video ref={videoRef} className="scam-video" playsInline muted autoPlay />
@@ -245,11 +254,17 @@ export default function SquareCam({ open, onClose, onShot, tip, sharp }: Props) 
       </div>
 
       <div className="scam-strip" aria-label="撮影した写真">
-        {shots.map((s) => (
-          <img key={s.url} src={s.url} alt="" className="scam-thumb" />
+        {existing?.map((u) => (
+          <span key={u} className="scam-th">
+            <img src={u} alt="" className="scam-thumb" />
+            <button type="button" className="pg-del" aria-label={t("pg.del", lang)} onClick={() => onRemoveExisting?.(u)}>×</button>
+          </span>
         ))}
-        {Array.from({ length: Math.max(0, 6 - shots.length) }).map((_, i) => (
-          <span key={`e${i}`} className="scam-slot" aria-hidden="true" />
+        {shots.map((x) => (
+          <span key={x.url} className="scam-th">
+            <img src={x.url} alt="" className="scam-thumb" />
+            <button type="button" className="pg-del" aria-label={t("pg.del", lang)} onClick={() => unshot(x.url)}>×</button>
+          </span>
         ))}
       </div>
 

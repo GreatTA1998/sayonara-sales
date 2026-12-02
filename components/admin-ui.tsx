@@ -569,33 +569,31 @@ export default function ShopAdminView({ shop, name }: Props) {
     }
   }
 
-  function queueAppend(itemId: string, files: File[]) {
+  /** Previews appear at once; uploads run in order so the first shot stays the cover. */
+  async function queueAppend(itemId: string, files: File[]) {
     const images = files.filter(isImageFile);
     if (!images.length) { show("画像を選択してください", "err"); return; }
-    for (const file of images) {
+    const locals = images.map((file) => {
       const local = URL.createObjectURL(file);
       picJobs.current[local] = { file, itemId };
       pushLocalPic(itemId, local);
-      void runPicJob(local);
-    }
+      return local;
+    });
+    for (const local of locals) await runPicJob(local);
   }
 
-  /** Write empty listing to Firestore first; UI follows snap; then upload→appendPhoto. */
-  function addFromPhotos(files: File[]) {
-    const images = files.filter(isImageFile);
-    if (!images.length) { show("画像を選択してください", "err"); return; }
+  /** One empty listing per group (written first, in order); then each group uploads its photos. */
+  async function addGroups(groups: File[][]) {
     setErr(null);
-    for (const file of images) {
+    for (const files of groups) {
       const id = uid("i");
-      void (async () => {
-        try {
-          await adminAct(shop, { action: "add", id, name: "", photos: [] });
-          queueAppend(id, [file]);
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : "失敗しました";
-          setErr(msg); show(msg, "err");
-        }
-      })();
+      try {
+        await adminAct(shop, { action: "add", id, name: "", photos: [] });
+        void queueAppend(id, files);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "失敗しました";
+        setErr(msg); show(msg, "err");
+      }
     }
   }
 
@@ -1208,13 +1206,11 @@ export default function ShopAdminView({ shop, name }: Props) {
         </div>
       )}
       <SquareCam open={camOpen}
-        tip={camItemId ? undefined : "1枚＝1出品。名前はあとで。"}
         sharp={!!camItemId}
+        existing={camItemId ? pics : undefined}
+        onRemoveExisting={(u) => open && void deletePhoto(open, u)}
         onClose={() => { setCamOpen(false); setCamItemId(null); }}
-        onShot={(file) => {
-          if (camItemId) queueAppend(camItemId, [file]);
-          else addFromPhotos([file]);
-        }} />
+        onDone={(groups) => (camItemId ? void queueAppend(camItemId, groups[0]) : void addGroups(groups))} />
 
       {!empty && (
         <>
