@@ -103,6 +103,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [checkout, setCheckout] = useState(false);
   const [login, setLogin] = useState(false);
   const [slot, setSlot] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
   const [method, setMethod] = useState<Method | null>(null);
   const [lineName, setLineName] = useState("");
   const knownName = useSyncExternalStore(subscribeAuth, getName, () => "");
@@ -238,7 +239,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     if (!next.includes(day)) { setDay(next[0]); setSlot(null); }
   }, [state?.days, after, day]);
   const offerSlots = state?.slots || [];
-  const customOn = !!slot && !offerSlots.includes(slot);
+  const customOn = !!custom && slot === custom;
   /** Quick picks or any minute (like 日程変更); only an overlap with a booked time blocks. */
   const clash = !!slot && slotTaken(state?.taken?.[day] || [], slot);
   const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
@@ -334,7 +335,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       setReceipt({ day, slot, total: data.total });
       setPicked(new Set());
       try { localStorage.removeItem(cartKey); } catch { /* ignore */ }
-      setSlot(null); setMethod(null); setChanOk(false);
+      setSlot(null); setCustom(""); setMethod(null); setChanOk(false);
     } catch (e) { setErr(e instanceof Error ? e.message : "失敗しました"); }
     finally { setBusy(false); }
   }
@@ -475,7 +476,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           <div className="sheet drawer checkout" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-body">
             <h2>{t("buy.cta", lang)}</h2>
-            {!pickedItems.length ? <p className="hint">{t("buy.empty", lang)}</p> : null}
             <div className="when">
               <span className="date-ctl"><select value={day} aria-label="日付" onChange={(e) => { setDay(e.target.value); setSlot(null); }}>
                 {days.map((d) => <option key={d} value={d}>{dayLbl(d)}</option>)}
@@ -485,21 +485,27 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                   const taken = slotTaken(state?.taken?.[day] || [], s);
                   return (
                     <button key={s} type="button"
-                      className={`slot${taken ? " taken" : ""}${!taken && slot === s ? " on" : ""}`}
+                      className={`slot${taken ? " taken" : ""}${!taken && !customOn && slot === s ? " on" : ""}`}
                       disabled={taken} aria-disabled={taken}
-                      aria-pressed={!taken && slot === s}
+                      aria-pressed={!taken && !customOn && slot === s}
                       aria-label={taken ? `${s} 予約済` : s}
                       onClick={taken ? undefined : () => setSlot(s)}>
                       <span className="slot-t">{s}</span>
                     </button>
                   );
                 })}
-                <label className={`slot pick${customOn ? " on" : ""}`}>
-                  <span className="slot-t">{customOn ? slot : "他の時間"}</span>
-                  <input type="time" step={60} value={customOn ? slot || "" : ""}
+                <label className={`slot pick${customOn ? " on" : ""}${custom ? " set" : ""}`}>
+                  <span className="slot-t">{custom || "他の時間"}</span>
+                  <input type="time" step={60} value={custom}
                     aria-label="他の時間"
-                    onChange={(e) => setSlot(slotTime(e.target.value) || null)}
-                    onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* already open */ } }} />
+                    onFocus={() => { if (custom) setSlot(custom); }}
+                    onChange={(e) => {
+                      const t = slotTime(e.target.value);
+                      if (t && offerSlots.includes(t) && !slotTaken(state?.taken?.[day] || [], t)) {
+                        setCustom(""); setSlot(t); return;
+                      }
+                      setCustom(t); setSlot(t || null);
+                    }} />
                 </label>
               </div>
               {clash ? <p className="sw">その時間帯は埋まっています</p> : null}
