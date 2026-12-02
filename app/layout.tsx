@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Sayonara Sales",
-  description: "引っ越しセール・引き取り",
+  description: "効率的なお引越しセール",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -14,12 +14,12 @@ export const metadata: Metadata = {
     siteName: "Sayonara Sales",
     locale: "ja_JP",
     title: "Sayonara Sales",
-    description: "引っ越しセール・引き取り",
+    description: "効率的なお引越しセール",
   },
   twitter: {
     card: "summary",
     title: "Sayonara Sales",
-    description: "引っ越しセール・引き取り",
+    description: "効率的なお引越しセール",
   },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
