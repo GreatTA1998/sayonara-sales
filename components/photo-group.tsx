@@ -121,15 +121,12 @@ export default function PhotoGroup({ shots, onBack, onList }: {
             ))}
           </div>
         ))}
+        {drag ? <div data-row="new" className={`pg-new${drag.over?.row === "new" ? " over" : ""}`}>＋</div> : null}
       </div>
 
       <div className="pg-foot">
-        {drag ? (
-          <div data-row="new" className={`pg-new${drag.over?.row === "new" ? " over" : ""}`}>＋</div>
-        ) : (
-          <button type="button" className="cta go" disabled={!rows.length}
-            onClick={() => onList(rows.map((r) => r.map((p) => p.file)))}>{t("pg.list", lang, { n: rows.length })}</button>
-        )}
+        <button type="button" className="cta go" disabled={!rows.length}
+          onClick={() => onList(rows.map((r) => r.map((p) => p.file)))}>{t("pg.list", lang, { n: rows.length })}</button>
       </div>
 
       {drag && <img className="pg-ghost" src={drag.ph.url} alt="" style={{ transform: `translate(${drag.x - 36}px,${drag.y - 36}px)` }} />}
