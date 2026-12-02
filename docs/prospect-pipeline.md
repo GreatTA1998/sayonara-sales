@@ -134,7 +134,7 @@ After a build it GETs the shop and requires all of:
 - `settings.facebookUrl` equal to the value in the JSON
 - photo count equal to the number of `photoFiles` uploaded
 
-The screenshot then has to come back with `localStorage["ss-lang"] === "en"`, `<html lang="en">`, the nav reading "Help", the button reading "Request pickup", and no language splash. A miss stays out of `sends`.
+The screenshot then has to come back with `localStorage["ss-lang"] === "en"`, `<html lang="en">`, the nav reading "Help", the button reading "Request", and no language splash. A miss stays out of `sends`.
 
 ## Time and tokens
 

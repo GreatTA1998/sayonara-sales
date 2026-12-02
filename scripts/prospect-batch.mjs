@@ -83,20 +83,22 @@ async function shoot(browser, shopUrl, file) {
     try {
       await page.waitForFunction((key) => {
         const text = document.body?.innerText || "";
+        const cta = document.querySelector(".req.cart")?.textContent || "";
         return localStorage.getItem(key) === "en"
           && document.documentElement.lang === "en"
           && text.includes("Help")
-          && text.includes("Request pickup")
+          && cta.includes("Request")
           && !document.querySelector(".lang-splash");
       }, SHOT.langKey, { timeout: 20_000 });
     } catch { /* englishOk records the miss */ }
     const signals = await page.evaluate((key) => {
       const text = document.body?.innerText || "";
+      const cta = document.querySelector(".req.cart")?.textContent || "";
       return {
         saved: localStorage.getItem(key),
         lang: document.documentElement.lang,
         help: text.includes("Help"),
-        cta: text.includes("Request pickup"),
+        cta: cta.includes("Request"),
         splash: !!document.querySelector(".lang-splash"),
       };
     }, SHOT.langKey);

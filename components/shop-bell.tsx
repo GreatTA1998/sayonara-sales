@@ -16,7 +16,7 @@ export function setBell(shop: string, mode: BellMode) {
   try { if (mode) localStorage.setItem(key(shop), mode); else localStorage.removeItem(key(shop)); } catch { /* ignore */ }
 }
 
-/** Compact YouTube-style bell next to checkout. LINE login unlocks notification cadence. */
+/** Circular bell control next to checkout. LINE login unlocks notification cadence. */
 export function ShopBell({ shop }: { shop: string }) {
   const lang = useLang();
   const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
@@ -37,8 +37,8 @@ export function ShopBell({ shop }: { shop: string }) {
   return (
     <span className="bell">
       <button type="button" className={`bell-btn${mode ? " on" : ""}`} aria-label={t("bell.aria", lang)}
-        aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill={mode ? "currentColor" : "none"} stroke="currentColor"
+        aria-expanded={open} aria-haspopup="menu" aria-pressed={!!mode} onClick={() => setOpen((v) => !v)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill={mode ? "currentColor" : "none"} stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
