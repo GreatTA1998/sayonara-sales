@@ -11,13 +11,13 @@ import { ensureAuth, getDb, syncBuyerAuthLabel } from "./fb";
 import { dayLbl, tokyoYmd } from "./days";
 import { DEF_LEAD, DEF_OFF } from "./sale";
 import {
-  getFacebookName, getJimotyName, getLineName, getLineUid, getName, listBuys,
+  getCraigslistName, getFacebookName, getJimotyName, getLineName, getLineUid, getName, listBuys,
   type BuyRow,
 } from "./shop";
 import {
   applyDates, applyItemOff, bookableDays, cartAfter, cartDiscount, claimAddBlock, claimAddHard, claimFields, pickupDays, priceOf,
   ELTON_SHOP, hasBuyerContact, itemFields, normalizeSlots, normalizeSpots, parseShop, shortCode,
-  shopFields, shopItemOff, shopSlots, slotTaken, slotTime, storeFromDocs, takenSlots, uid, type Claim, type Item, type Store,
+  shopFields, shopItemOff, shopSlots, slotTaken, slotTime, storeFromDocs, takenSlots, uid, type Claim, type ContactMethod, type Item, type Store,
 } from "./store";
 import { planPromotion, waiterCovers, type Waiter } from "./waitlist";
 
@@ -64,11 +64,11 @@ const softLogged = () => !!(getName() || getLineUid());
 
 /** Soft/LINE labels + ownerUid — only written on claim. */
 function claimPatch(uid: string) {
-  const j = getJimotyName(), l = getLineName(), f = getFacebookName(), lu = getLineUid();
+  const j = getJimotyName(), l = getLineName(), f = getFacebookName(), c = getCraigslistName(), lu = getLineUid();
   return {
     ownerUid: uid, updatedAt: new Date().toISOString(),
     ...(j ? { ownerJimotyName: j } : {}), ...(l ? { ownerLineName: l } : {}),
-    ...(f ? { ownerFacebookName: f } : {}), ...(lu ? { ownerLineUid: lu } : {}),
+    ...(f ? { ownerFacebookName: f } : {}), ...(c ? { ownerCraigslistName: c } : {}), ...(lu ? { ownerLineUid: lu } : {}),
   };
 }
 
@@ -583,13 +583,14 @@ async function adminActRun(shopRaw: string, body: Record<string, unknown>): Prom
       if ("facebookUrl" in body) patch.facebookUrl = String(body.facebookUrl || "").trim();
       if ("lineInviteUrl" in body) patch.lineInviteUrl = String(body.lineInviteUrl || "").trim();
       if ("phone" in body) patch.phone = String(body.phone || "").trim();
+      if ("craigslist" in body) patch.craigslist = String(body.craigslist || "").trim();
       if ("otherUrl" in body) patch.otherUrl = String(body.otherUrl || "").trim();
       await updateDoc(shopRef, patch);
       return {
         bio: String(patch.bio ?? ""), jimotyUrl: String(patch.jimotyUrl ?? ""),
         muxPlaybackId: String(patch.muxPlaybackId ?? ""), facebookUrl: String(patch.facebookUrl ?? ""),
         lineInviteUrl: String(patch.lineInviteUrl ?? ""), phone: String(patch.phone ?? ""),
-        otherUrl: String(patch.otherUrl ?? ""),
+        craigslist: String(patch.craigslist ?? ""), otherUrl: String(patch.otherUrl ?? ""),
       };
     }
     case "dates": {
@@ -838,7 +839,7 @@ export async function fetchBuyHistory(): Promise<BuyRow[]> {
 
 async function loadBuyHistory(): Promise<BuyRow[]> {
   const names = new Set(
-    [getJimotyName(), getLineName(), getFacebookName(), getName()].map((s) => s.trim()).filter(Boolean),
+    [getJimotyName(), getLineName(), getFacebookName(), getCraigslistName(), getName()].map((s) => s.trim()).filter(Boolean),
   );
   const lineUid = getLineUid();
   const local = listBuys();
@@ -890,7 +891,7 @@ async function loadBuyHistory(): Promise<BuyRow[]> {
 
 const openClaim = (st: string) => st === "requested" || st === "booked";
 const softNames = () => new Set(
-  [getJimotyName(), getLineName(), getFacebookName(), getName()].map((s) => s.trim()).filter(Boolean),
+  [getJimotyName(), getLineName(), getFacebookName(), getCraigslistName(), getName()].map((s) => s.trim()).filter(Boolean),
 );
 
 /** Buyer cancel / 日程変更 — buyerUid or soft contact name (みるく etc.). */
@@ -951,7 +952,7 @@ export async function loadBuyerPickup(shopRaw: string, claimId: string) {
 
 /** Buyer book — creates requested claim; snapshot reconciles. */
 async function bookShopRun(shopRaw: string, body: {
-  day: string; slot: string; itemIds: string[]; contact: string; contactMethod: "jimoty" | "line" | "phone" | "facebook" | "other";
+  day: string; slot: string; itemIds: string[]; contact: string; contactMethod: ContactMethod;
   lineUid?: string;
 }): Promise<{ code: string; day: string; slot: string; address: string; contact: string; contactMethod: string; total: number; items: string[] }> {
   const shop = parseShop(shopRaw);
@@ -960,6 +961,7 @@ async function bookShopRun(shopRaw: string, body: {
   const day = body.day, slot = slotTime(body.slot), itemIds = body.itemIds;
   const contact = body.contact, contactMethod = body.contactMethod;
   const lineUid = (body.lineUid || "").trim();
+  if (contactMethod === "jimoty") throw new Error("ジモティーは現在対応していません");
   if (!day || !slot || !itemIds.length || !contactMethod || !contact.trim()) {
     throw new Error("日付・時間・連絡先・連絡方法・品目を確認してください");
   }

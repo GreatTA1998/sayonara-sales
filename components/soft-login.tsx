@@ -5,7 +5,7 @@ import { Seg } from "@/components/photo-listing";
 import { t, useLang } from "@/lib/lang";
 import { softLogin } from "@/lib/shop";
 
-type Mode = "jimoty" | "facebook" | "line";
+type Mode = "craigslist" | "facebook" | "line" | "jimoty";
 type Props = {
   /** After nickname OK (soft login). LINE resumes via onNavigate's saved pending action. */
   onDone?: (id: string) => void;
@@ -17,7 +17,7 @@ type Props = {
 /** The one login UI (navbar, comments, checkout, claim): LINE → or → platform nickname + OK. */
 export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
   const lang = useLang();
-  const [mode, setMode] = useState<Mode>("jimoty");
+  const [mode, setMode] = useState<Mode>("craigslist");
   const [nick, setNick] = useState("");
   const [err, setErr] = useState("");
   return (
@@ -25,8 +25,8 @@ export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
       onSubmit={(e) => {
         e.preventDefault();
         const n = nick.trim();
-        if (!n) return;
-        const id = softLogin(mode === "jimoty" ? n : "", mode === "line" ? n : "", mode === "facebook" ? n : "");
+        if (!n || mode === "jimoty") return;
+        const id = softLogin("", mode === "line" ? n : "", mode === "facebook" ? n : "", mode === "craigslist" ? n : "");
         if (id === null) { setErr(t("login.lineNeed", lang)); return; }
         setErr(""); setNick("");
         onDone?.(id);
@@ -36,12 +36,14 @@ export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
       <p className="or" role="separator">{t("login.or", lang)}</p>
       <p className="hint">{t("login.hint", lang)}</p>
       <Seg label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Mode)}
-        opts={[["jimoty", t("login.jimoty", lang)], ["facebook", t("login.facebook", lang)], ["line", t("login.line", lang)]]} />
+        opts={[["craigslist", t("login.craigslist", lang)], ["facebook", t("login.facebook", lang)], ["line", t("login.line", lang)], ["jimoty", t("login.jimoty", lang)]]} />
+      {mode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (
       <div className="jm-row">
         <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname"
           placeholder={t("login.nick", lang)} aria-label={t("login.nick", lang)} />
         <button type="submit" className="cta go" disabled={!nick.trim()}>OK</button>
       </div>
+      )}
       {err ? <p className="sw">{err}</p> : null}
     </form>
   );

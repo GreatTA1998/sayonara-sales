@@ -8,7 +8,7 @@ import { dayLbl } from "@/lib/days";
 import { getSavedLang, langLabel, offerLang, setLang, t, useLang } from "@/lib/lang";
 import { buyerClaimAct, fetchBuyHistory, loadBuyerPickup } from "@/lib/live";
 import {
-  getFacebookName, getJimotyName, getLineName, getLineUid, getName, listBuys, logout, subscribeAuth,
+  getCraigslistName, getFacebookName, getJimotyName, getLineName, getLineUid, getName, listBuys, logout, subscribeAuth,
   type BuyRow,
 } from "@/lib/shop";
 import { slotTaken, slotTime } from "@/lib/store";
@@ -33,6 +33,7 @@ export function AccountView({
   const jimoty = useSyncExternalStore(subscribeAuth, getJimotyName, () => "");
   const line = useSyncExternalStore(subscribeAuth, getLineName, () => "");
   const facebook = useSyncExternalStore(subscribeAuth, getFacebookName, () => "");
+  const craigslist = useSyncExternalStore(subscribeAuth, getCraigslistName, () => "");
   const lang = useLang();
   const [buys, setBuys] = useState<BuyRow[] | null>(null);
   const [openKey, setOpenKey] = useState("");
@@ -55,7 +56,7 @@ export function AccountView({
     sync();
     const unsub = subscribeAuth(sync);
     return () => { dead = true; unsub(); };
-  }, [name, hard, jimoty, line, facebook]);
+  }, [name, hard, jimoty, line, facebook, craigslist]);
 
   const open = (buys || []).find((b) => rowKey(b) === openKey) || null;
 
@@ -116,6 +117,7 @@ export function AccountView({
                 <div><dt>{t("me.lineName", lang)}</dt><dd>{line || name || "—"}</dd></div>
                 <div><dt>{t("me.jimotyName", lang)}</dt><dd>{jimoty || "—"}</dd></div>
                 <div><dt>{t("me.facebookName", lang)}</dt><dd>{facebook || "—"}</dd></div>
+                <div><dt>{t("me.craigslistName", lang)}</dt><dd>{craigslist || "—"}</dd></div>
               </dl>
             </>
           ) : (

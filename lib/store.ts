@@ -13,9 +13,11 @@ export type Item = {
   externalKey?: string;
 };
 export type PickupSpot = { id: string; name: string; mapsUrl: string };
+export type ContactMethod = "jimoty" | "line" | "phone" | "facebook" | "craigslist" | "other";
+
 export type Claim = {
   id: string; code: string; day: string; slot: string; itemIds: string[];
-  contact?: string; contactMethod?: "jimoty" | "line" | "phone" | "facebook" | "other";
+  contact?: string; contactMethod?: ContactMethod;
   /** Snapshot at book — survives admin spot edits/deletes. */
   spotId?: string; spotName?: string; spotMapsUrl?: string;
   /** requested = pending; booked = 予約済; picked_up = 引取済 (sold). */
@@ -29,7 +31,7 @@ export type Claim = {
 };
 export type Store = {
   address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
-  lineInviteUrl?: string; phone?: string; otherUrl?: string;
+  lineInviteUrl?: string; phone?: string; craigslist?: string; otherUrl?: string;
   slots?: string[];
   pickupSpots?: PickupSpot[];
   pickupFrom?: string; pickupTo?: string; moveOut?: string;
@@ -54,7 +56,7 @@ export type Store = {
 /** Keys the shop editor persists. The shop-builder contract uses this list. */
 export const SHOP_SETTING_KEYS = [
   "address", "bio", "jimotyUrl", "muxPlaybackId", "facebookUrl",
-  "lineInviteUrl", "phone", "otherUrl", "slots", "pickupSpots",
+  "lineInviteUrl", "phone", "craigslist", "otherUrl", "slots", "pickupSpots",
   "pickupTo", "leadDays", "itemOff",
 ] as const;
 
@@ -104,8 +106,8 @@ export function shopContact(shop: string, s: Store) {
 
 export const hasBuyerContact = (shop: string, s: Store) => {
   const c = shopContact(shop, s);
-  return !!(c.jimotyUrl || c.lineInviteUrl || c.phone
-    || (s.facebookUrl || "").trim() || (s.otherUrl || "").trim());
+  return !!(c.lineInviteUrl || c.phone
+    || (s.facebookUrl || "").trim() || (s.craigslist || "").trim() || (s.otherUrl || "").trim());
 };
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -237,7 +239,7 @@ export function applyShopSettings(current: Store, raw: Record<string, unknown>):
   };
   if ("address" in raw) next.address = wardAddress(raw.address);
   if ("bio" in raw) next.bio = String(raw.bio || "").trim();
-  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
+  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "craigslist", "otherUrl"] as const) {
     if (k in raw) next[k] = String(raw[k] || "").trim();
   }
   if ("slots" in raw) next.slots = normalizeSlots(raw.slots);
@@ -259,7 +261,7 @@ export function settingsUpdate(current: Store, raw: Record<string, unknown>): Re
   const patch: Record<string, unknown> = {};
   if ("address" in raw) patch.address = next.address;
   if ("bio" in raw) patch.bio = next.bio || "";
-  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "otherUrl"] as const) {
+  for (const k of ["jimotyUrl", "muxPlaybackId", "facebookUrl", "lineInviteUrl", "phone", "craigslist", "otherUrl"] as const) {
     if (k in raw) patch[k] = next[k] || "";
   }
   if ("slots" in raw) patch.slots = next.slots || [];
@@ -426,6 +428,7 @@ export function shopFields(s: Store): Record<string, unknown> {
     facebookUrl: s.facebookUrl || "",
     lineInviteUrl: s.lineInviteUrl || "",
     phone: s.phone || "",
+    craigslist: s.craigslist || "",
     otherUrl: s.otherUrl || "",
     slots: s.slots?.length ? s.slots : [],
     pickupSpots: s.pickupSpots || [],
@@ -521,6 +524,7 @@ export function storeFromDocs(
   if (shop.facebookUrl) s.facebookUrl = String(shop.facebookUrl);
   if (shop.lineInviteUrl) s.lineInviteUrl = String(shop.lineInviteUrl);
   if (shop.phone) s.phone = String(shop.phone);
+  if (shop.craigslist) s.craigslist = String(shop.craigslist);
   if (shop.otherUrl) s.otherUrl = String(shop.otherUrl);
   if (Array.isArray(shop.slots) && shop.slots.length) s.slots = shop.slots.map(String);
   if (Array.isArray(shop.pickupSpots) && shop.pickupSpots.length) {

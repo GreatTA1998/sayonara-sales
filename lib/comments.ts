@@ -18,7 +18,7 @@ export const NAME_MAX = 40;
 export const COMMENT_COOLDOWN_S = 15;
 export const COMMENT_LAST_KEY = (shop: string) => `ss-cmt-last:${shop}`;
 
-export type CommentVia = "line" | "jimoty" | "facebook";
+export type CommentVia = "line" | "jimoty" | "facebook" | "craigslist";
 
 export type Comment = {
   id: string; name: string; text: string; seller: boolean; authorUid: string; at: number;
@@ -79,7 +79,7 @@ export function listenComments(
     const rows = snap.docs.map((d) => {
       const x = d.data({ serverTimestamps: "estimate" });
       const at = typeof x.at?.toMillis === "function" ? x.at.toMillis() : Date.now();
-      const via = x.via === "line" || x.via === "jimoty" || x.via === "facebook" ? x.via as CommentVia : undefined;
+      const via = x.via === "line" || x.via === "jimoty" || x.via === "facebook" || x.via === "craigslist" ? x.via as CommentVia : undefined;
       const lineUid = typeof x.lineUid === "string" && x.lineUid ? x.lineUid : undefined;
       return {
         id: d.id, name: String(x.name || ""), text: String(x.text || ""),
@@ -98,7 +98,7 @@ function isDenied(e: unknown) {
 
 function sourceFields(src?: CommentSource) {
   const out: CommentSource = {};
-  if (src?.via === "line" || src?.via === "jimoty" || src?.via === "facebook") out.via = src.via;
+  if (src?.via === "line" || src?.via === "jimoty" || src?.via === "facebook" || src?.via === "craigslist") out.via = src.via;
   if (src?.lineUid && src.lineUid.length <= 40) out.lineUid = src.lineUid;
   return out;
 }
