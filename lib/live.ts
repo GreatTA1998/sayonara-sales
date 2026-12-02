@@ -412,6 +412,23 @@ export async function addNewItemToClaim(
   });
 }
 
+/** Owner's private calendar feed URL. Mints on first use (owner write); `rotate` replaces it. */
+export async function calendarLink(shopRaw: string, rotate = false): Promise<string> {
+  const shop = parseShop(shopRaw);
+  await ensureAuth();
+  const db = getDb();
+  const old = await getDocs(query(collection(db, "calFeeds"), where("shopId", "==", shop)));
+  let id = old.docs[0]?.id;
+  if (!id || rotate) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const batch = writeBatch(db);
+    old.docs.forEach((d) => batch.delete(d.ref));
+    batch.set(doc(db, "calFeeds", id), { shopId: shop });
+    await batch.commit();
+  }
+  return `${location.origin}/api/cal/${id}.ics`;
+}
+
 /** Admin mutations — same action surface as old /api/admin. */
 export async function adminAct(shopRaw: string, body: Record<string, unknown>): Promise<unknown> {
   const shop = parseShop(shopRaw);

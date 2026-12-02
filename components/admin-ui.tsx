@@ -14,7 +14,7 @@ import { DECLINE_PRESETS, DEF_LEAD, DEF_OFF, PICKUP_SLOTS } from "@/lib/sale";
 import { ClaimAddItems } from "@/components/claim-add-items";
 import { LoginMenu } from "@/components/soft-login";
 import { CLAIM_KEY } from "@/components/line-oauth";
-import { adminAct, claimShop, listenShop } from "@/lib/live";
+import { adminAct, calendarLink, claimShop, listenShop } from "@/lib/live";
 import { notifyLine } from "@/lib/notify";
 import { t, useLang } from "@/lib/lang";
 import {
@@ -928,6 +928,16 @@ export default function ShopAdminView({ shop, name }: Props) {
     show(`コピーしました\n${p}${p.length < t.length ? "…" : ""}`, "ok");
   };
 
+  async function copyCal(rotate = false) {
+    if (rotate && !confirm(t("cal.ask", lang))) return;
+    try {
+      const url = calendarLink(shop, rotate), blob = (u: string) => new Blob([u], { type: "text/plain" });
+      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then(blob) })]);
+      else await navigator.clipboard.writeText(await url);
+      show(t("cal.ok", lang), "ok");
+    } catch { show("失敗しました", "err"); }
+  }
+
   return (
     <main className="buy admin">
       <header className="bar admin-bar">
@@ -1263,6 +1273,10 @@ export default function ShopAdminView({ shop, name }: Props) {
             void saveSlots([...slots, t].sort());
             setSlotOpen(false);
           }} />
+        <p className="hint">
+          <button type="button" onClick={() => void copyCal()}>{t("cal.copy", lang)}</button>
+          {" · "}<button type="button" onClick={() => void copyCal(true)}>{t("cal.rotate", lang)}</button>
+        </p>
         <label className="float"><span>内見動画 任意 · 30秒まで</span>
           <input type="file" accept="video/*" disabled={muxBusy}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadMux(shop, f); }} /></label>
