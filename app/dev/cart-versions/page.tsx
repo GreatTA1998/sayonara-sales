@@ -24,41 +24,57 @@ function Bar({ n, variant }: { n: number; variant: CartIconVariant }) {
 }
 
 const VERSIONS: { id: CartIconVariant; name: string; note: string }[] = [
-  { id: "a", name: "A — In-basket numeral", note: "The count sits inside the cart body in the same color and weight as the icon stroke. Empty still shows a 0. No badge." },
-  { id: "b", name: "B — White cart, brand cutout", note: "The icon is white on the orange pill. At 0 it is an outline with a white 0; when the cart has items the basket fills white and the numeral is punched through in brand orange." },
-  { id: "c", name: "C — Open tote", note: "A shopping bag with an open top, drawn as a typographic well. More room for 12 than the cart, numeral in the stroke color. Same 0 treatment, no badge." },
+  { id: "a", name: "A — Original site cart", note: "The exact cart path used on the shop before this preview, including the filled wheels. The count sits in the basket, including 0. No badge." },
+  { id: "b", name: "B — Amazon-style open mouth", note: "A simple, bold side-view cart with an open basket. The count sits in the mouth of the basket (Amazon’s placement). Recreated in SVG for our orange pill — dark icon and dark numeral so the number stays visible. ?cart=amazon also works." },
+  { id: "c", name: "C — Lucide shopping-cart", note: "The current Lucide shopping-cart (refined chassis, ring wheels). The count sits in the bucket. ?cart=lucide." },
+  { id: "d", name: "D — Material-style shopping_cart", note: "Material Symbols-style cart: left hook handle, flared basket, rear rail, solid wheels. The count sits in the basket. ?cart=material." },
 ];
 
 export default function CartVersions() {
   return (
     <main className="wrap cart-versions">
-      <h1>Cart count — three versions</h1>
-      <p className="hint">Preview only. On a shop, add <code>?cart=a</code>, <code>?cart=b</code>, or <code>?cart=c</code> (and <code>&amp;cartn=12</code> to force a count).</p>
+      <h1>Cart shapes — four versions</h1>
+      <p className="hint">Preview only. Shape is the question. On a shop: <code>?cart=a</code> (original), <code>b</code> (amazon), <code>c</code> (lucide), <code>d</code> (material), plus optional <code>&amp;cartn=12</code>. Each cell is the real 390px header and a 3× vector zoom of the icon.</p>
+      <div className="cv-head">
+        {[0, 1, 12].map((n) => <div key={n} className="cv-col-lab">{n}</div>)}
+      </div>
       {VERSIONS.map((v) => (
-        <section key={v.id}>
-          <h2>{v.name}</h2>
-          <p className="hint">{v.note}</p>
-          <div className="cv-rows">
+        <section key={v.id} className="cv-shape">
+          <div className="cv-meta">
+            <h2>{v.name}</h2>
+            <p className="hint">{v.note}</p>
+          </div>
+          <div className="cv-cols">
             {[0, 1, 12].map((n) => (
-              <div key={n} className="cv-row">
-                <div className="cv-lab">{n}</div>
+              <div key={n} className="cv-cell">
                 <div className="cv-bar"><Bar n={n} variant={v.id} /></div>
+                <div className="cv-zoom" data-zoom={`${v.id}-${n}`}>
+                  <span className="cv-zoom-pill">
+                    <CartCountIcon n={n} variant={v.id} />
+                  </span>
+                </div>
               </div>
             ))}
           </div>
         </section>
       ))}
       <style>{`
-        .cart-versions{max-width:460px;padding:20px 20px 40px}
-        .cart-versions h1{font-size:20px;margin:0 0 8px}
-        .cart-versions h2{font-size:16px;margin:28px 0 6px}
+        .cart-versions{max-width:1250px;padding:24px 24px 48px}
+        .cart-versions h1{font-size:22px;margin:0 0 8px}
+        .cart-versions h2{font-size:16px;margin:0 0 4px}
         .cart-versions .hint{margin:0 0 12px}
         .cart-versions code{font-size:13px}
-        .cv-rows{display:flex;flex-direction:column;gap:8px}
-        .cv-row{display:flex;align-items:center;gap:10px}
-        .cv-lab{flex:0 0 28px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c-muted)}
-        .cv-bar{flex:0 0 390px;width:390px;background:#fff;border:1px solid #eee;border-radius:8px;overflow:hidden}
+        .cv-head{display:grid;grid-template-columns:repeat(3, 390px);gap:16px;margin:20px 0 8px}
+        .cv-col-lab{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c-muted);padding-left:4px}
+        .cv-shape{margin:0 0 28px}
+        .cv-meta{margin-bottom:8px}
+        .cv-cols{display:grid;grid-template-columns:repeat(3, 390px);gap:16px}
+        .cv-cell{display:flex;flex-direction:column;gap:10px}
+        .cv-bar{width:390px;background:#fff;border:1px solid #eee;border-radius:8px;overflow:hidden}
         .cv-bar .bar{width:390px;box-sizing:border-box}
+        .cv-zoom{display:flex;justify-content:flex-end;padding-right:12px}
+        .cv-zoom-pill{display:flex;align-items:center;justify-content:center;width:108px;height:108px;background:var(--c-go);border-radius:18px}
+        .cv-zoom-pill .cart-ico{width:72px;height:72px}
       `}</style>
     </main>
   );
