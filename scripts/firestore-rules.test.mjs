@@ -6,7 +6,7 @@
 import { readFileSync } from "fs";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
-  doc, getDoc, setDoc, updateDoc, runTransaction, deleteDoc, writeBatch, serverTimestamp, Timestamp,
+  collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, runTransaction, deleteDoc, writeBatch, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 
 const hostEnv = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
@@ -275,6 +275,25 @@ await testEnv.clearFirestore();
   check("buyer can still reschedule to a custom time", (await outcome(updateDoc(doc(buyer.db, "shops", "10030", "claims", "c1"), {
     day: "2026-11-29", slot: "10:30",
   }))) === "ALLOW");
+}
+
+{
+  const owner = user("calowner", "anonymous"), other = user("calother", "anonymous");
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "shops", "10040"), { address: "目黒区", published: true, ownerUid: owner.uid });
+  });
+  const T = "0123456789abcdef0123456789abcdef", T2 = "fedcba9876543210fedcba9876543210";
+  const feeds = (db) => query(collection(db, "calFeeds"), where("shopId", "==", "10040"));
+  check("stranger cannot mint a feed", (await outcome(setDoc(doc(other.db, "calFeeds", T), { shopId: "10040" }))).startsWith("DENY"));
+  check("owner mints a feed", (await outcome(setDoc(doc(owner.db, "calFeeds", T), { shopId: "10040" }))) === "ALLOW");
+  check("owner rejects a short token", (await outcome(setDoc(doc(owner.db, "calFeeds", "abc"), { shopId: "10040" }))).startsWith("DENY"));
+  check("owner lists own feed", (await getDocs(feeds(owner.db))).size === 1);
+  check("stranger cannot list feeds", (await outcome(getDocs(feeds(other.db)))).startsWith("DENY"));
+  check("server reads a feed by token", (await outcome(getDoc(doc(other.db, "calFeeds", T)))) === "ALLOW");
+  const b = writeBatch(owner.db);
+  b.delete(doc(owner.db, "calFeeds", T)); b.set(doc(owner.db, "calFeeds", T2), { shopId: "10040" });
+  check("owner rotates", (await outcome(b.commit())) === "ALLOW");
+  check("old token gone", !(await getDoc(doc(owner.db, "calFeeds", T))).exists());
 }
 
 await testEnv.cleanup();
