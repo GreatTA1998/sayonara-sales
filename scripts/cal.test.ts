@@ -4,7 +4,8 @@ import { shopIcs } from "../lib/cal";
 import type { Claim, Store } from "../lib/store";
 
 const claim = (o: Partial<Claim>): Claim => ({
-  id: "c1", code: "ABCD", day: "2026-12-05", slot: "10:00", itemIds: ["i1", "i2"], status: "booked", createdAt: "", ...o,
+  id: "c1", code: "ABCD", day: "2026-12-05", slot: "10:00", itemIds: ["i1", "i2"],
+  contact: "みるく", status: "booked", createdAt: "", ...o,
 });
 const shop = (...claims: Claim[]): Store => ({
   address: "", claims,
@@ -26,18 +27,25 @@ test("15 minutes at Tokyo time, including custom and midnight-crossing times", (
   assert.match(out, /DTSTART:20261231T145000Z\r\nDTEND:20261231T150500Z/);
 });
 
-test("TEXT is escaped, CRLF, no buyer contact, lines folded to 75 octets", () => {
+test("SUMMARY is buyer · count, DESCRIPTION lists items, no code or phone", () => {
   const out = ics(claim({
-    contact: "secret-buyer", spotName: "駅前; 北口", spotMapsUrl: "https://maps.example/?q=1,2", lineUid: "Uxyz",
+    contact: "みるく", spotName: "駅前; 北口", spotMapsUrl: "https://maps.example/?q=1,2", lineUid: "Uxyz",
   }));
   assert.ok(out.startsWith("BEGIN:VCALENDAR\r\n") && out.endsWith("END:VCALENDAR\r\n"));
   assert.ok(!/[^\r]\n/.test(out));
-  assert.ok(!/secret-buyer|Uxyz/.test(out));
+  assert.ok(!/Uxyz|ABCD|コード|080-/.test(out));
   const text = out.replace(/\r\n /g, "");
-  assert.match(text, /SUMMARY:引き取り コードABCD · 本棚\\, 白\\; 大 ほか1点/);
+  assert.match(text, /SUMMARY:みるく · 2点/);
   assert.match(text, /LOCATION:駅前\\; 北口/);
   assert.match(text, /DESCRIPTION:本棚\\, 白\\; 大\\nランプ\\n駅前\\; 北口\\nhttps:\/\/maps\.example\/\?q=1\\,2/);
   for (const l of out.split("\r\n")) assert.ok(Buffer.byteLength(l) <= 75, l);
+});
+
+test("title falls back to the count when there is no usable name", () => {
+  assert.match(ics(claim({ contact: "" })), /SUMMARY:2点/);
+  const phone = ics(claim({ contact: "080-1234-5678", contactMethod: "phone" }));
+  assert.match(phone, /SUMMARY:2点/);
+  assert.ok(!/080-1234-5678/.test(phone));
 });
 
 test("UID is stable across a reschedule, so the event moves rather than duplicates", () => {
