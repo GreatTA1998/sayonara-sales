@@ -127,7 +127,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const otherUrl = (state?.otherUrl || "").trim();
   const otherHref = extHref(otherUrl);
   const canCl = !!craigslist, canLine = !!lineUrl, canFb = !!facebookUrl, canOther = !!otherUrl;
-  const methodOpts = ([["craigslist", canCl], ["facebook", canFb], ["line", canLine], ["other", canOther]] as const).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
+  const enabledOpts = ([["line", canLine], ["craigslist", canCl], ["facebook", canFb], ["other", canOther]] as const).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
+  const methodOpts = [...enabledOpts, ["jimoty", CH.jimoty[0]] as [Method, string]];
   const chanHref: Record<Method, string> = { craigslist: "", facebook: facebookUrl, line: lineUrl, phone: telHref(phoneDisp), other: otherHref, jimoty: "" };
   const chanLbl: Record<Method, string> = { craigslist: craigslist || "Craigslist", facebook: "Facebook Marketplace", line: "LINE招待リンク", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "出品者のジモティー" };
   const barMove = moveOutLeft(state?.moveOut ? [state.moveOut] : []);
@@ -369,7 +370,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
-            setMethod(canCl ? "craigslist" : canFb ? "facebook" : canLine ? "line" : canOther ? "other" : null);
+            setMethod(canLine ? "line" : canCl ? "craigslist" : canFb ? "facebook" : canOther ? "other" : null);
           }}>
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
@@ -505,10 +506,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span>{money(i.price)}</span></li>
             )))}</ul>
             <div className="field contact"><span>連絡方法</span>
-              {!methodOpts.length ? <p className="sw">出品者の連絡先が未設定です。しばらくしてから再度お試しください。</p> : <>
+              {!enabledOpts.length ? <p className="sw">出品者の連絡先が未設定です。しばらくしてから再度お試しください。</p> : <>
                   <Seg label="連絡方法" value={method || ""} onPick={(v) => { setMethod(v as Method); setChanOk(false); }}
                     opts={methodOpts} />
-                  {method && <>
+                  {method === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : method && <>
                     <div className="linebox">
                       {chanHref[method] ? <a className={`linelink${method === "facebook" ? " fb" : ""}`} target="_blank" rel="noopener noreferrer"
                         href={chanHref[method]}>{chanLbl[method]}</a> : <span className="linelink">{chanLbl[method]}</span>}
