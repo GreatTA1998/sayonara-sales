@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
+import { ShopBell } from "@/components/shop-bell";
 import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
@@ -360,6 +361,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       <header className="bar">
         <span className="area">{(state.address || "").trim()}</span>
         <span className="span">{barMove}</span>
+        <span className="bar-end">
+        <ShopBell shop={shop} />
         <button type="button" className="req cart" aria-label={`${t("buy.cta", lang)} (${pickedItems.length})`}
           onClick={() => {
             const n = getName();
@@ -369,6 +372,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           }}>
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
+        </span>
       </header>
       {state.bio ? <p className="hint bio">{state.bio}</p> : null}
       {muxId ? <TourPlayer id={muxId} /> : null}
