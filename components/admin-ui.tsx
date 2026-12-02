@@ -38,23 +38,24 @@ type Claim = {
 };
 type AdminState = {
   address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
-  lineInviteUrl?: string; phone?: string; otherUrl?: string; slots?: string[];
+  lineInviteUrl?: string; phone?: string; craigslist?: string; otherUrl?: string; slots?: string[];
   pickupFrom?: string; pickupTo?: string; moveOut?: string; leadDays?: number;
   itemOff?: number; published?: boolean; ownerUid?: string; ownerLineUid?: string;
   items: Item[]; claims: Claim[];
 };
 type Props = { shop: string; name: string };
-type ContactMode = "jimoty" | "facebook" | "line" | "phone" | "other";
+type ContactMode = "craigslist" | "facebook" | "line" | "jimoty" | "phone" | "other";
 const CONTACT_OPTS: [ContactMode, string][] = [
-  ["jimoty", "ジモティー"], ["facebook", "Facebook"], ["line", "LINE"], ["phone", "電話"], ["other", "その他"],
+  ["craigslist", "Craigslist"], ["facebook", "Facebook"], ["line", "LINE"], ["jimoty", "ジモティー"], ["phone", "電話"], ["other", "その他"],
 ];
 const methodJa = (m?: string) => CONTACT_OPTS.find(([k]) => k === m)?.[1] || m || "";
-const CONTACT_FIELD: Record<ContactMode, { span: string; ph: string; mode: "url" | "tel"; ac: string }> = {
-  jimoty: { span: "ジモティープロフィール", ph: "https://jmty.jp/…", mode: "url", ac: "url" },
+const CONTACT_FIELD: Record<ContactMode, { span: string; ph: string; mode: "url" | "tel" | "text"; ac: string }> = {
+  craigslist: { span: "Craigslist名", ph: "表示名またはメール", mode: "text", ac: "nickname" },
   line: { span: "LINE招待リンク", ph: "https://line.me/ti/p/…", mode: "url", ac: "off" },
   phone: { span: "電話番号", ph: "080-0000-0000", mode: "tel", ac: "tel" },
   facebook: { span: "Facebook Marketplace", ph: "投稿またはプロフィールURL", mode: "url", ac: "url" },
-  other: { span: "その他の連絡先", ph: "URLまたは連絡先（Craigslistなど）", mode: "url", ac: "url" },
+  jimoty: { span: "ジモティープロフィール", ph: "https://jmty.jp/…", mode: "url", ac: "url" },
+  other: { span: "その他の連絡先", ph: "URLまたは連絡先", mode: "url", ac: "url" },
 };
 const itemLabel = (it?: Item | null) => it?.name?.trim() || "無題";
 const isRemote = (u: string) => /^https?:\/\//i.test(u);
@@ -167,11 +168,12 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [facebook, setFacebook] = useState("");
   const [lineInvite, setLineInvite] = useState("");
   const [phone, setPhone] = useState("");
+  const [craigslist, setCraigslist] = useState("");
   const [other, setOther] = useState("");
-  const [contactMode, setContactMode] = useState<ContactMode>("jimoty");
-  const contactByMode = { jimoty, facebook, line: lineInvite, phone, other };
+  const [contactMode, setContactMode] = useState<ContactMode>("craigslist");
+  const contactByMode = { craigslist, facebook, line: lineInvite, jimoty, phone, other };
   const setContactByMode = {
-    jimoty: setJimoty, facebook: setFacebook, line: setLineInvite, phone: setPhone, other: setOther,
+    craigslist: setCraigslist, facebook: setFacebook, line: setLineInvite, jimoty: setJimoty, phone: setPhone, other: setOther,
   };
   const [slots, setSlots] = useState<string[]>([...PICKUP_SLOTS]);
   const [slotOpen, setSlotOpen] = useState(false);
@@ -228,11 +230,11 @@ export default function ShopAdminView({ shop, name }: Props) {
     setBio(bioVal);
     const j = body.jimotyUrl || "";
     const l = body.lineInviteUrl || "", p = body.phone || "";
-    const f = body.facebookUrl || "", o = body.otherUrl || "";
-    setJimoty(j); setLineInvite(l); setPhone(p); setFacebook(f); setOther(o);
+    const f = body.facebookUrl || "", cl = body.craigslist || "", o = body.otherUrl || "";
+    setJimoty(j); setLineInvite(l); setPhone(p); setFacebook(f); setCraigslist(cl); setOther(o);
     setContactMode(
-      (j.trim() && "jimoty") || (f.trim() && "facebook") || (l.trim() && "line")
-        || (o.trim() && "other") || "jimoty",
+      (cl.trim() && "craigslist") || (f.trim() && "facebook") || (l.trim() && "line")
+        || (p.trim() && "phone") || (o.trim() && "other") || "craigslist",
     );
     setSlots(shopSlots(body));
     setPickupTo(body.pickupTo || body.moveOut || "");
@@ -391,7 +393,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   async function persistProfile(nextBio = bio) {
     await act({
       action: "profile", bio: nextBio, jimotyUrl: jimoty,
-      facebookUrl: facebook, lineInviteUrl: lineInvite, phone, otherUrl: other,
+      facebookUrl: facebook, lineInviteUrl: lineInvite, phone, craigslist, otherUrl: other,
     });
   }
 
@@ -662,7 +664,7 @@ export default function ShopAdminView({ shop, name }: Props) {
         items?: { name: string; price: number; photo?: string; note?: string; spotName?: string; spotMapsUrl?: string }[];
       };
       if (!res.ok) throw new Error(data.error || "失敗しました");
-      if (data.name) openShop(data.name);
+      if (data.name) openShop(data.name, "jimoty");
       const url = data.url || prev.url;
       setJimoty(url);
       const ok = await act(
@@ -801,8 +803,8 @@ export default function ShopAdminView({ shop, name }: Props) {
   }
 
   async function publish() {
-    if (!contactByMode[contactMode].trim()) {
-      const msg = `${CONTACT_FIELD[contactMode].span}を入力してください`;
+    if (contactMode === "jimoty" || !contactByMode[contactMode].trim()) {
+      const msg = contactMode === "jimoty" ? t("login.jimotyNote", lang) : `${CONTACT_FIELD[contactMode].span}を入力してください`;
       setErr(msg); show(msg, "err"); return;
     }
     await persistProfile();
@@ -1045,6 +1047,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               placeholder="動作確認・値引き・引越し・車・まとめ買い優先など" /></label>
           <Seg label="買い手連絡" value={contactMode} onPick={(v) => setContactMode(v as ContactMode)}
             opts={CONTACT_OPTS.filter(([k]) => k !== "phone")} />
+          {contactMode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (
           <label className="float"><span>{CONTACT_FIELD[contactMode].span}</span>
             <input
               value={contactByMode[contactMode]}
@@ -1052,7 +1055,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               onBlur={() => void persistProfile()}
               placeholder={CONTACT_FIELD[contactMode].ph}
               inputMode={CONTACT_FIELD[contactMode].mode}
-              autoComplete={CONTACT_FIELD[contactMode].ac} /></label>
+              autoComplete={CONTACT_FIELD[contactMode].ac} /></label>)}
         </section>
       )}
 

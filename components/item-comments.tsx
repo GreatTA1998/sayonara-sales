@@ -9,7 +9,7 @@ import {
 } from "@/lib/comments";
 import { t, useLang } from "@/lib/lang";
 import { notifyLine, notifyOwnerComment } from "@/lib/notify";
-import { getFacebookName, getJimotyName, getLineUid, getName, subscribeAuth } from "@/lib/shop";
+import { getCraigslistName, getFacebookName, getJimotyName, getLineUid, getName, subscribeAuth } from "@/lib/shop";
 
 const NAME_KEY = "ss-cmt-name";
 const DRAFT_KEY = "ss-cmt-draft";
@@ -37,6 +37,7 @@ const VIA_LBL: Record<CommentVia, [string, string]> = {
   line: ["LINE", "LINE"],
   jimoty: ["ジモティー", "Jimoty"],
   facebook: ["Facebook", "Facebook"],
+  craigslist: ["Craigslist", "Craigslist"],
 };
 
 function currentSource() {
@@ -44,6 +45,7 @@ function currentSource() {
   if (lineUid) return { via: "line" as const, lineUid };
   if (getJimotyName()) return { via: "jimoty" as const };
   if (getFacebookName()) return { via: "facebook" as const };
+  if (getCraigslistName()) return { via: "craigslist" as const };
   return {};
 }
 

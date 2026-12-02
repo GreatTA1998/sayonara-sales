@@ -29,22 +29,23 @@ type Item = {
   waitAs?: string[];
 };
 type State = {
-  address: string; bio?: string; jimotyUrl?: string; muxPlaybackId?: string; facebookUrl?: string;
+  address: string; bio?: string; muxPlaybackId?: string; facebookUrl?: string;
   days: string[]; slots: string[]; taken: Record<string, string[]>;
   moveOut?: string;
-  lineInviteUrl?: string | null; phone?: string | null; otherUrl?: string;
+  lineInviteUrl?: string | null; phone?: string | null; craigslist?: string; otherUrl?: string;
   items: Item[];
   itemOff?: number; rule?: string | null;
   published?: boolean; ownerUid?: string; ownerLineUid?: string;
 };
 type Receipt = { day: string; slot: string; total?: number };
-type Method = "jimoty" | "line" | "phone" | "facebook" | "other";
+type Method = "craigslist" | "line" | "phone" | "facebook" | "other" | "jimoty";
 type Props = {
   shop: string; /** Flatten padding when embedded on home. */ embed?: boolean;
   onReady?: () => void;
 };
-const CH = { jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"], line: ["LINE", "メッセージ送信済み", "LINE名"],
-  phone: ["電話", "メッセージ済み", "電話番号"], facebook: ["Facebook", "メッセージ済み", "Facebook名"], other: ["その他", "メッセージ済み", "お名前"] } as const;
+const CH = { craigslist: ["Craigslist", "メッセージ済み", "Craigslist名"], line: ["LINE", "メッセージ送信済み", "LINE名"],
+  phone: ["電話", "メッセージ済み", "電話番号"], facebook: ["Facebook", "メッセージ済み", "Facebook名"],
+  other: ["その他", "メッセージ済み", "お名前"], jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"] } as const;
 
 /** Confirmed only — pending is disclaimer + still 依頼可. */
 const locked = (i: Item) => i.taken;
@@ -59,8 +60,8 @@ function toBuyerState(shop: string, s: Store): State {
   const taken: Record<string, string[]> = {};
   for (const d of days) taken[d] = takenSlots(s, d);
   return {
-    address: s.address, bio: s.bio || "", jimotyUrl: s.jimotyUrl || "", muxPlaybackId: s.muxPlaybackId || "",
-    facebookUrl: s.facebookUrl || "", otherUrl: s.otherUrl || "",
+    address: s.address, bio: s.bio || "", muxPlaybackId: s.muxPlaybackId || "",
+    facebookUrl: s.facebookUrl || "", craigslist: s.craigslist || "", otherUrl: s.otherUrl || "",
     days, slots, taken,
     moveOut: s.moveOut || s.pickupTo || "",
     lineInviteUrl: shopContact(shop, s).lineInviteUrl || null, phone: shopContact(shop, s).phone || null,
@@ -120,15 +121,15 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   onReadyRef.current = onReady;
   const open = (openId && state?.items.find((i) => i.id === openId)) || null;
   const myKeys = mineKeys(lineName);
-  const jimotyUrl = (state?.jimotyUrl || "").trim();
   const facebookUrl = (state?.facebookUrl || "").trim();
   const lineUrl = (state?.lineInviteUrl || "").trim(), phoneDisp = (state?.phone || "").trim();
+  const craigslist = (state?.craigslist || "").trim();
   const otherUrl = (state?.otherUrl || "").trim();
   const otherHref = extHref(otherUrl);
-  const canJimoty = !!jimotyUrl, canLine = !!lineUrl, canFb = !!facebookUrl, canOther = !!otherUrl;
-  const methodOpts = ([["jimoty", canJimoty], ["facebook", canFb], ["line", canLine], ["other", canOther]] as const).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
-  const chanHref: Record<Method, string> = { jimoty: jimotyUrl, facebook: facebookUrl, line: lineUrl, phone: telHref(phoneDisp), other: otherHref };
-  const chanLbl: Record<Method, string> = { jimoty: "出品者のジモティー", facebook: "Facebook Marketplace", line: "LINE招待リンク", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl };
+  const canCl = !!craigslist, canLine = !!lineUrl, canFb = !!facebookUrl, canOther = !!otherUrl;
+  const methodOpts = ([["craigslist", canCl], ["facebook", canFb], ["line", canLine], ["other", canOther]] as const).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
+  const chanHref: Record<Method, string> = { craigslist: "", facebook: facebookUrl, line: lineUrl, phone: telHref(phoneDisp), other: otherHref, jimoty: "" };
+  const chanLbl: Record<Method, string> = { craigslist: craigslist || "Craigslist", facebook: "Facebook Marketplace", line: "LINE招待リンク", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "出品者のジモティー" };
   const barMove = moveOutLeft(state?.moveOut ? [state.moveOut] : []);
   const loggedIn = !!(knownName || lineUid);
   const hardLine = !!lineUid;
@@ -236,7 +237,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const cartOff = cartDiscount(pickedItems.length, itemOff);
   const cartTotal = Math.max(0, cartSub - cartOff);
   const canSend = !!slot && !clash && !!method && !!contactVal && chanOk && pickedItems.length > 0
-    && ({ jimoty: canJimoty, facebook: canFb, line: canLine, phone: false, other: canOther }[method])
+    && ({ craigslist: canCl, facebook: canFb, line: canLine, phone: false, other: canOther, jimoty: false }[method])
     && (!after || day >= after);
   const rule = state?.rule || null;
 
@@ -312,7 +313,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         day, slot, itemIds, contactMethod: method, contact: contactVal,
         lineUid: lineUid || undefined,
       });
-      if (method === "jimoty" || method === "facebook" || (method === "line" && !hardLine)) openShop(contactVal, method);
+      if (method === "craigslist" || method === "facebook" || (method === "line" && !hardLine)) openShop(contactVal, method);
       pushBuy({
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
@@ -368,7 +369,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
-            setMethod(canJimoty ? "jimoty" : canFb ? "facebook" : canLine ? "line" : canOther ? "other" : null);
+            setMethod(canCl ? "craigslist" : canFb ? "facebook" : canLine ? "line" : canOther ? "other" : null);
           }}>
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
@@ -376,12 +377,10 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       </header>
       {state.bio ? <p className="hint bio">{state.bio}</p> : null}
       {muxId ? <TourPlayer id={muxId} /> : null}
-      {(jimotyUrl || facebookUrl || otherUrl || rule) ? (
+      {(craigslist || facebookUrl || otherUrl || rule) ? (
         <p className="ext-links">
-          {jimotyUrl ? (
-            <a className="ext-link" href={jimotyUrl} target="_blank" rel="noopener noreferrer">ジモティー</a>
-          ) : null}
           {rule ? <span className="ask">{rule}</span> : null}
+          {craigslist ? <span className="ext-link">{craigslist}</span> : null}
           {facebookUrl ? (
             <a className="ext-link fb" href={facebookUrl} target="_blank" rel="noopener noreferrer">
               Facebook Marketplace
