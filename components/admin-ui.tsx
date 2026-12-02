@@ -929,12 +929,15 @@ export default function ShopAdminView({ shop, name }: Props) {
   };
 
   async function addCal() {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    const w = ios ? null : window.open("about:blank", "_blank");
     try {
       const webcal = (await calendarLink(shop)).replace(/^https?:\/\//, "webcal://");
-      // cid must be webcal (https cid fails). iPhone/iPad: webcal opens Calendar.
-      location.href = /iPhone|iPad/.test(navigator.userAgent) ? webcal
-        : `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
-    } catch { show("失敗しました", "err"); }
+      // cid must be webcal (https cid fails). iPhone/iPad: webcal stays in this tab.
+      if (ios) location.href = webcal;
+      else if (w) { w.opener = null; w.location.href = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`; }
+      else show("失敗しました", "err");
+    } catch { w?.close(); show("失敗しました", "err"); }
   }
 
   return (
