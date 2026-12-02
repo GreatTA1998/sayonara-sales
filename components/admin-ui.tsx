@@ -158,6 +158,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   const logged = !!(softName || lineUid);
   const lang = useLang();
   const [ownOpen, setOwnOpen] = useState(false);
+  const [tipsCopied, setTipsCopied] = useState(false);
   const [ownBusy, setOwnBusy] = useState(false);
   const [camOpen, setCamOpen] = useState(false);
   const [camItemId, setCamItemId] = useState<string | null>(null);
@@ -1178,9 +1179,23 @@ export default function ShopAdminView({ shop, name }: Props) {
 
       {!empty && (
         <div className="hint jm-muse">
-          <details className="tips"><summary className="share">{t("tips.title", lang)}</summary><span className="menu-pop pane hint">{t("tips.body", lang)}</span></details>
-          <button type="button" className="share"
-            onClick={() => copyText(musePrompt(shop, bio, items))}>ジモティー横断投稿プロンプトをコピー</button>
+          <details className="tips" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setTipsCopied(false); }}>
+            <summary className="share">{t("tips.title", lang)}</summary>
+            <div className="menu-pop tips-pop">
+              <ul>
+                <li>
+                  <span>{t("tips.ai", lang)}{" "}
+                    <button type="button" className="tips-copy"
+                      onClick={() => { copyText(musePrompt(shop, bio, items)); setTipsCopied(true); }}>
+                      {tipsCopied ? t("tips.copied", lang) : t("tips.copy", lang)}
+                    </button>
+                  </span>
+                </li>
+                <li>{t("tips.large", lang)}</li>
+                <li>{t("tips.spec", lang)}</li>
+              </ul>
+            </div>
+          </details>
           <span className="save-more">
             <IconBtn name="more" label="その他" size={20}
               onClick={() => { setJmMore((v) => !v); setWipeTyped(null); }} />
