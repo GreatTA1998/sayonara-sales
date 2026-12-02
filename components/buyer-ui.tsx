@@ -17,7 +17,7 @@ import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
-  bookableDays, cartAfter, cartDiscount, cartRule, itemFlags, shopContact, shopItemOff,
+  bookableDays, cartAfter, cartDiscount, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
 import { extHref, telHref } from "@/lib/sale";
@@ -242,10 +242,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const customOn = !!custom && slot === custom;
   /** Quick picks or any minute (like 日程変更); only an overlap with a booked time blocks. */
   const clash = !!slot && slotTaken(state?.taken?.[day] || [], slot);
-  const cartSub = pickedItems.reduce((n, i) => n + (i.price ?? 0), 0);
-  const itemOff = Number(state?.itemOff) || 0;
+  const itemOff = shopItemOff({ itemOff: state?.itemOff });
   const cartOff = cartDiscount(pickedItems.length, itemOff);
-  const cartTotal = Math.max(0, cartSub - cartOff);
   const canSend = !!slot && !clash && !!method && method !== "jimoty" && method !== "phone" && !!contactVal
     && (!hasSeller(method) || chanOk) && pickedItems.length > 0 && (!after || day >= after);
   const rule = state?.rule || null;
@@ -514,7 +512,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               <p className="hint">一部の品は{dayLbl(after)}以降に受け取れます</p>
             ) : null}
             {!days.length ? <p className="sw">予約できる日がありません。</p> : null}
-            <p className="total">現金合計 {money(cartTotal)}</p>
+            <p className="total">現金合計 {money(cartTotal(pickedItems, itemOff))}</p>
             {cartOff > 0 ? (
               <p className="hint">まとめ買い −{money(cartOff)}（1点¥{itemOff.toLocaleString("ja-JP")}×{pickedItems.length}）</p>
             ) : null}

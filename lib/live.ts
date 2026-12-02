@@ -15,7 +15,7 @@ import {
   type BuyRow,
 } from "./shop";
 import {
-  applyDates, applyItemOff, bookableDays, cartAfter, cartDiscount, claimAddBlock, claimAddHard, claimFields, pickupDays, priceOf,
+  applyDates, applyItemOff, bookableDays, cartAfter, cartTotal, claimAddBlock, claimAddHard, claimFields, pickupDays, priceOf,
   ELTON_SHOP, hasBuyerContact, itemFields, normalizeSlots, normalizeSpots, parseShop, shortCode,
   shopFields, shopItemOff, shopSlots, slotTaken, slotTime, storeFromDocs, takenSlots, uid, type Claim, type ContactMethod, type Item, type Store,
 } from "./store";
@@ -993,8 +993,7 @@ async function bookShopRun(shopRaw: string, body: {
     });
     const after = cartAfter(items);
     if (after && day < after) throw new Error(`${dayLbl(after)}以降に受け取れます`);
-    const sub = items.reduce((n, it) => n + (it.price ?? 0), 0);
-    const total = Math.max(0, sub - cartDiscount(items.length, shopItemOff(pre)));
+    const total = cartTotal(items, shopItemOff(pre));
     // Claims may move under us — re-check status inside the tx.
     const claimCache = new Map<string, string>();
     for (const it of items) {

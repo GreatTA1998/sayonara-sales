@@ -218,6 +218,9 @@ export function shopItemOff(s: { itemOff?: unknown }) {
   return Number.isFinite(n) && n >= 0 ? n : DEF_OFF;
 }
 export const cartDiscount = (n: number, off: number) => (off > 0 && n > 0 ? off * n : 0);
+/** Payable yen after まとめ買い discount. Never below 0. */
+export const cartTotal = (items: { price?: number | null }[], off: number) =>
+  Math.max(0, items.reduce((n, i) => n + (i.price ?? 0), 0) - cartDiscount(items.length, off));
 /** Soft encourage when discount is on. */
 export function cartRule(off: number): string | null {
   return off > 0 ? `まとめ買い：1点あたり¥${off.toLocaleString("ja-JP")}引き` : null;

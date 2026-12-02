@@ -22,7 +22,7 @@ import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
 import {
-  ELTON_SHOP, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
+  ELTON_SHOP, cartTotal, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
   wardAddress as kuFull, wardStem as kuStem,
   type Store,
 } from "@/lib/store";
@@ -1318,6 +1318,7 @@ export default function ShopAdminView({ shop, name }: Props) {
             <ul className="claim-items" aria-label="依頼の品目">
               {claimList.map((it) => (
                 <li key={it.id}>
+                  {it.photos?.[0] ? <img src={it.photos[0]} alt="" /> : null}
                   <label className="late-check claim-keep">
                     <input type="checkbox" checked={keep.includes(it.id)}
                       disabled={keep.length <= 1 && keep.includes(it.id)}
@@ -1329,7 +1330,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               ))}
             </ul>
             {claimList.some((it) => it.price != null) ? (
-              <p className="claim-total">合計 ¥{claimList.reduce((n, it) => n + (it.price ?? 0), 0).toLocaleString("ja-JP")}</p>
+              <p className="claim-total">合計 ¥{cartTotal(claimList, shopItemOff(data || {})).toLocaleString("ja-JP")}</p>
             ) : null}
               </>
             )}
