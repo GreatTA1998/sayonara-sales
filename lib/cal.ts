@@ -25,7 +25,7 @@ export function shopIcs(s: Store, now = new Date()): string {
     const names = c.itemIds.map(name).filter(Boolean);
     const what = names.length > 1 ? `${names[0]} ほか${names.length - 1}点` : names[0];
     return [
-      "BEGIN:VEVENT", `UID:${c.id}@sayonara.tokyo`, `DTSTAMP:${utc(now.getTime())}`,
+      "BEGIN:VEVENT", `UID:${c.id}@sayonara.tokyo`, `DTSTAMP:${utc(now.getTime())}`, `LAST-MODIFIED:${utc(now.getTime())}`,
       `DTSTART:${utc(start)}`, `DTEND:${utc(start + SLOT_MIN * 60000)}`,
       `SUMMARY:${esc(`引き取り コード${c.code}${what ? ` · ${what}` : ""}`)}`,
       ...(c.spotName ? [`LOCATION:${esc(c.spotName)}`] : []),

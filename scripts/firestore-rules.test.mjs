@@ -294,6 +294,12 @@ await testEnv.clearFirestore();
   b.delete(doc(owner.db, "calFeeds", T)); b.set(doc(owner.db, "calFeeds", T2), { shopId: "10040" });
   check("owner rotates", (await outcome(b.commit())) === "ALLOW");
   check("old token gone", !(await getDoc(doc(owner.db, "calFeeds", T))).exists());
+  check("non-owner cannot mint elton feed", (await outcome(setDoc(doc(other.db, "calFeeds", T), { shopId: "elton" }))).startsWith("DENY"));
+  check("non-owner cannot list elton feeds", (await outcome(getDocs(query(collection(other.db, "calFeeds"), where("shopId", "==", "elton"))))).startsWith("DENY"));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "calFeeds", T), { shopId: "elton" });
+  });
+  check("non-owner cannot rotate elton feed", (await outcome(deleteDoc(doc(other.db, "calFeeds", T)))).startsWith("DENY"));
 }
 
 await testEnv.cleanup();

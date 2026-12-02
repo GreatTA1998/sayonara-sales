@@ -179,11 +179,11 @@ service cloud.firestore {
     // Private calendar feed: the doc id is the secret (get-only, like linePushLog). Owner lists/rotates own.
     match /calFeeds/{token} {
       allow get: if signedIn();
-      allow list: if signedIn() && canAdmin(resource.data.shopId);
-      allow create: if signedIn() && token.matches('^[0-9a-f]{32}$')
+      allow list: if isOwner(resource.data.shopId);
+      allow create: if token.matches('^[0-9a-f]{32}$')
         && request.resource.data.keys().hasOnly(['shopId'])
-        && canAdmin(request.resource.data.shopId);
-      allow delete: if signedIn() && canAdmin(resource.data.shopId);
+        && isOwner(request.resource.data.shopId);
+      allow delete: if isOwner(resource.data.shopId);
       allow update: if false;
     }
 

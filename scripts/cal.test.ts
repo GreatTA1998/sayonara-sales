@@ -22,6 +22,7 @@ test("only booked pickups are listed", () => {
 test("15 minutes at Tokyo time, including custom and midnight-crossing times", () => {
   const out = ics(claim({ slot: "10:37" }), claim({ id: "n", slot: "23:50", day: "2026-12-31" }));
   assert.match(out, /DTSTART:20261205T013700Z\r\nDTEND:20261205T015200Z/);
+  assert.match(out, /LAST-MODIFIED:20261202T000000Z/);
   assert.match(out, /DTSTART:20261231T145000Z\r\nDTEND:20261231T150500Z/);
 });
 
