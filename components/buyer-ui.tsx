@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { ShopBell } from "@/components/shop-bell";
+import { CartCountIcon, useCartPreview } from "@/components/cart-ico";
 import { LoginMenu } from "@/components/soft-login";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import { useBodyScrollLock, useMaskDismiss } from "@/components/snack";
@@ -98,6 +99,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [day, setDay] = useState("");
   const cartKey = `ss-cart-${shop}`;
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const cartPrev = useCartPreview();
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewPic, setViewPic] = useState<string | null>(null);
   const [checkout, setCheckout] = useState(false);
@@ -229,6 +231,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const listItems = visibleItems(gridItems, showSold, showReserved);
   const hiddenHint = listItems.length === 0 ? hiddenHintKey(gridItems, showSold, showReserved) : null;
   const pickedItems = (state?.items || []).filter((i) => picked.has(i.id) && !locked(i));
+  const cartN = cartPrev.count ?? pickedItems.length;
   const waitItems = (state?.items || []).filter((i) => i.waitAs?.some((a) => myKeys.includes(a)));
   const after = cartAfter(pickedItems);
   const shopDays = state?.days || [];
@@ -372,14 +375,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         <span className="span">{barMove}</span>
         <span className="bar-end">
         <ShopBell shop={shop} />
-        <button type="button" className="req cart" aria-label={`${t("buy.headerCta", lang)} (${pickedItems.length})`}
+        <button type="button" className="req cart" aria-label={`${t("buy.headerCta", lang)} (${cartN})`}
           onClick={() => {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
             setMethod("line");
           }}>
-          <span className="cart-ico-wrap" aria-hidden="true"><svg className="cart-ico" viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg><span className="cart-count">{pickedItems.length}</span></span>{t("buy.headerCta", lang)}
+          <CartCountIcon n={cartN} variant={cartPrev.variant} />{t("buy.headerCta", lang)}
         </button>
         </span>
       </header>
