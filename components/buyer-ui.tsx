@@ -11,6 +11,7 @@ import { afterLbl, dayLbl, moveOutLeft, tokyoYmd } from "@/lib/days";
 import { WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { t, useLang } from "@/lib/lang";
+import { CHECKOUT_PLATFORMS, platformOpts } from "@/lib/platforms";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
@@ -126,11 +127,17 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const craigslist = (state?.craigslist || "").trim();
   const otherUrl = (state?.otherUrl || "").trim();
   const otherHref = extHref(otherUrl);
-  const canCl = !!craigslist, canLine = !!lineUrl, canFb = !!facebookUrl, canOther = !!otherUrl;
-  const enabledOpts = ([["line", canLine], ["craigslist", canCl], ["facebook", canFb], ["other", canOther]] as const).filter(([, ok]) => ok).map(([id]) => [id, CH[id][0]] as [Method, string]);
-  const methodOpts = [...enabledOpts, ["jimoty", CH.jimoty[0]] as [Method, string]];
-  const chanHref: Record<Method, string> = { craigslist: "", facebook: facebookUrl, line: lineUrl, phone: telHref(phoneDisp), other: otherHref, jimoty: "" };
-  const chanLbl: Record<Method, string> = { craigslist: craigslist || "Craigslist", facebook: "Facebook Marketplace", line: "LINE招待リンク", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "出品者のジモティー" };
+  const canOther = !!otherUrl;
+  const methodOpts = [
+    ...platformOpts(lang, CHECKOUT_PLATFORMS.filter((id) => id !== "jimoty")),
+    ...(canOther ? [["other", CH.other[0]] as [Method, string]] : []),
+    ...platformOpts(lang, ["jimoty"]),
+  ];
+  const clMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(craigslist) ? `mailto:${craigslist}` : "";
+  const sellerHref: Record<Method, string> = { line: lineUrl, craigslist: clMail, facebook: facebookUrl, phone: telHref(phoneDisp), other: otherHref, jimoty: "" };
+  const sellerLbl: Record<Method, string> = { line: lineUrl ? "LINE招待リンク" : "", craigslist, facebook: facebookUrl ? "Facebook Marketplace" : "", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "" };
+  const sellerOf = (m: Method) => ({ href: sellerHref[m], lbl: sellerLbl[m] });
+  const hasSeller = (m: Method) => !!(sellerOf(m).href || sellerOf(m).lbl);
   const barMove = moveOutLeft(state?.moveOut ? [state.moveOut] : []);
   const loggedIn = !!(knownName || lineUid);
   const hardLine = !!lineUid;
@@ -237,9 +244,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const itemOff = Number(state?.itemOff) || 0;
   const cartOff = cartDiscount(pickedItems.length, itemOff);
   const cartTotal = Math.max(0, cartSub - cartOff);
-  const canSend = !!slot && !clash && !!method && !!contactVal && chanOk && pickedItems.length > 0
-    && ({ craigslist: canCl, facebook: canFb, line: canLine, phone: false, other: canOther, jimoty: false }[method])
-    && (!after || day >= after);
+  const canSend = !!slot && !clash && !!method && method !== "jimoty" && method !== "phone" && !!contactVal
+    && (!hasSeller(method) || chanOk) && pickedItems.length > 0 && (!after || day >= after);
   const rule = state?.rule || null;
 
   function toggle(id: string) {
@@ -370,7 +376,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
-            setMethod(canLine ? "line" : canCl ? "craigslist" : canFb ? "facebook" : canOther ? "other" : null);
+            setMethod("line");
           }}>
           <svg className="cart-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="9" cy="20" r="1.6" fill="currentColor"/><circle cx="18" cy="20" r="1.6" fill="currentColor"/><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 12h11l2-8H7"/></svg>{t("buy.cta", lang)} ({pickedItems.length})
         </button>
@@ -506,23 +512,23 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span>{money(i.price)}</span></li>
             )))}</ul>
             <div className="field contact"><span>連絡方法</span>
-              {!enabledOpts.length ? <p className="sw">出品者の連絡先が未設定です。しばらくしてから再度お試しください。</p> : <>
-                  <Seg label="連絡方法" value={method || ""} onPick={(v) => { setMethod(v as Method); setChanOk(false); }}
-                    opts={methodOpts} />
-                  {method === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : method && <>
-                    <div className="linebox">
-                      {chanHref[method] ? <a className={`linelink${method === "facebook" ? " fb" : ""}`} target="_blank" rel="noopener noreferrer"
-                        href={chanHref[method]}>{chanLbl[method]}</a> : <span className="linelink">{chanLbl[method]}</span>}
-                      <label className="late-check"><input type="checkbox" checked={chanOk}
-                        onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
-                    </div>
-                    <label className="float"><span>{CH[method][2]}</span>
-                      <input value={lineName} onChange={(e) => setLineName(e.target.value)}
-                        placeholder={method === "phone" ? "080-0000-0000" : "表示名"}
-                        inputMode={method === "phone" ? "tel" : "text"} autoComplete="nickname"
-                        enterKeyHint="done" /></label>
-                  </>}
-                </>}
+              <Seg label="連絡方法" value={method || ""} onPick={(v) => { setMethod(v as Method); setChanOk(false); }}
+                opts={methodOpts} />
+              {method === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : method && <>
+                {hasSeller(method) ? (
+                  <div className="linebox">
+                    {sellerOf(method).href ? <a className={method === "facebook" ? "linelink fb" : method === "line" ? "linelink" : "ext-link"} target="_blank" rel="noopener noreferrer"
+                      href={sellerOf(method).href}>{sellerOf(method).lbl}</a> : <span>{sellerOf(method).lbl}</span>}
+                    <label className="late-check"><input type="checkbox" checked={chanOk}
+                      onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
+                  </div>
+                ) : null}
+                <label className="float"><span>{CH[method][2]}</span>
+                  <input value={lineName} onChange={(e) => setLineName(e.target.value)}
+                    placeholder={method === "craigslist" ? "表示名またはメール" : method === "phone" ? "080-0000-0000" : "表示名"}
+                    inputMode={method === "phone" ? "tel" : "text"} autoComplete="nickname"
+                    enterKeyHint="done" /></label>
+              </>}
             </div>
             {err && <div className="err">{err}</div>}
             </div>

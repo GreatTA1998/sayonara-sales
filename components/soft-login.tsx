@@ -3,9 +3,9 @@ import { useState } from "react";
 import { LineLoginLink } from "@/components/line-oauth";
 import { Seg } from "@/components/photo-listing";
 import { t, useLang } from "@/lib/lang";
+import { PLATFORMS, platformOpts, type Platform } from "@/lib/platforms";
 import { softLogin } from "@/lib/shop";
 
-type Mode = "craigslist" | "facebook" | "line" | "jimoty";
 type Props = {
   /** After nickname OK (soft login). LINE resumes via onNavigate's saved pending action. */
   onDone?: (id: string) => void;
@@ -17,7 +17,7 @@ type Props = {
 /** The one login UI (navbar, comments, checkout, claim): LINE → or → platform nickname + OK. */
 export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
   const lang = useLang();
-  const [mode, setMode] = useState<Mode>("craigslist");
+  const [mode, setMode] = useState<Platform>(PLATFORMS[0]);
   const [nick, setNick] = useState("");
   const [err, setErr] = useState("");
   return (
@@ -35,8 +35,8 @@ export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
       <LineLoginLink ret={ret} onNavigate={onNavigate}>{t("login.lineBtn", lang)}</LineLoginLink>
       <p className="or" role="separator">{t("login.or", lang)}</p>
       <p className="hint">{t("login.hint", lang)}</p>
-      <Seg label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Mode)}
-        opts={[["craigslist", t("login.craigslist", lang)], ["facebook", t("login.facebook", lang)], ["line", t("login.line", lang)], ["jimoty", t("login.jimoty", lang)]]} />
+      <Seg label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Platform)}
+        opts={platformOpts(lang)} />
       {mode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (
       <div className="jm-row">
         <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname"
