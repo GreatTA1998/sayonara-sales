@@ -27,7 +27,7 @@ import {
   type Store,
 } from "@/lib/store";
 import { SITE_URL } from "@/lib/site";
-import { planPromotion, type Waiter } from "@/lib/waitlist";
+import { planPromotion, waitersFromCancelled, type Waiter } from "@/lib/waitlist";
 
 type Item = PhotoItem & { claimId?: string | null; note?: string; paused?: boolean; availableAfter?: string; jimoty?: boolean };
 type Claim = {
@@ -311,11 +311,13 @@ export default function ShopAdminView({ shop, name }: Props) {
   }, [open, localPics]);
   const claims = data?.claims || [];
   const claimOpen = useMemo(() => claims.find((c) => c.id === claimId) || null, [claims, claimId]);
-  /** Booked claim waiters for the open item — FIFO order for seller. */
-  const openWaiters = useMemo(
-    () => (open && data ? itemFlags(data as Store, open).waitAs : []),
-    [open, data],
-  );
+  /** Booked waiters, or leftover back-ups on a cancelled claim if the item is free again. */
+  const openWaiters = useMemo(() => {
+    if (!open || !data) return [];
+    const f = itemFlags(data as Store, open);
+    if (f.taken) return f.waitAs;
+    return waitersFromCancelled(data.claims, open.id).map((w) => w.account);
+  }, [open, data]);
   /** Cancelled claims whose items are free again and still have back-ups: next in line, in order. */
   const backups = useMemo(() => {
     if (!data) return [];

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { planPromotion, waiterCovers, waitersFor, type Waiter } from "../lib/waitlist";
+import { planPromotion, waiterCovers, waitersFor, waitersFromCancelled, type Waiter } from "../lib/waitlist";
 
 const w = (account: string, itemIds?: string[]): Waiter => ({ account, at: "2026-11-28T00:00:00.000Z", ...(itemIds ? { itemIds } : {}) });
 const claim = { itemIds: ["sofa", "fridge", "bed"] };
@@ -35,4 +35,10 @@ assert.deepEqual(waitersFor([w("a", ["sofa"]), w("b"), w("c", ["bed"])], "sofa")
 
 assert.equal(planPromotion({ ...claim, waiters: [] }, ["sofa"]), null);
 assert.equal(planPromotion({ ...claim, waiters: [w("a", ["sofa"])] }, []), null);
+const cancelled = { itemIds: ["sofa", "desk"], status: "cancelled", waiters: [w("Mine"), w("GJ", ["desk"])] };
+assert.deepEqual(waitersFromCancelled([cancelled], "sofa").map((x) => x.account), ["Mine"]);
+assert.deepEqual(waitersFromCancelled([cancelled], "desk").map((x) => x.account), ["Mine", "GJ"]);
+assert.deepEqual(waitersFromCancelled([cancelled], "fridge").map((x) => x.account), []);
+assert.deepEqual(waitersFromCancelled([{ ...cancelled, status: "booked" }], "sofa").map((x) => x.account), []);
 console.log("waitlist ok");
+
