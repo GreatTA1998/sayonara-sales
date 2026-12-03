@@ -92,7 +92,7 @@ function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: 
   );
 }
 
-/** Muse AI seed — Sayonara→Jimoty listing sync via copy-paste. */
+/** Muse AI seed — Sayonara listings, copy-paste ready for several sites. */
 function musePrompt(shop: string, bio: string, items: { name?: string; price?: number | null }[]) {
   const invite = `${SITE_URL}/s/${shop}`;
   const list = items.slice(0, 40).map((it) =>
@@ -100,7 +100,7 @@ function musePrompt(shop: string, bio: string, items: { name?: string; price?: n
   const memo = bio.trim()
     ? `${bio.trim()}\n\nまとめて予約・受け渡し → ${invite}`
     : `まとめて予約・受け渡しは Sayonara → ${invite}`;
-  return `Sayonaraの出品をジモティ向けに整えて（簡潔・日本語・コピペ用）。約24時間ごとにSayonaraを見なおしてジモティへ同期して：\n\n【招待】\n${memo}\n\n【出品一覧】\n${list || "（なし）"}\n`;
+  return `Sayonaraの出品を、ジモティー・Facebookマーケットプレイス・Craigslist・Karrotなど複数のサイト向けに整えて（各サイト向け・コピペ用）。ジモティーは外部リンク禁止なので、ショップURLはプロフィールに書き、出品文には「プロフィールにお知らせあり」と添えて数点だけに。ほかのサイトはリンクを載せてよい。約24時間ごとにSayonaraを見なおして同期して：\n\n【招待】\n${memo}\n\n【出品一覧】\n${list || "（なし）"}\n`;
 }
 
 type ImportSrc = "jimoty" | "facebook" | "other";

@@ -73,7 +73,7 @@ const S: Record<string, [string, string]> = {
   "cal.off": ["連携を解除", "Disconnect"],
   "cal.ok": ["Googleカレンダーと連携しました", "Connected to Google Calendar"],
   "tips.title": ["出品のコツ", "Selling tips"],
-  "tips.ai": ["Muse・Grok Bot・ClaudeなどのAIエージェントで、ジモティーにも同時掲載できます。リンクは載せられないので、ショップURLはジモティーのプロフィールに書き、出品文に「プロフィールにお知らせあり」と添えましょう。", "Use an AI agent like Muse, Grok Bot or Claude to cross-post to Jimoty. Links aren't allowed, so put your shop URL in your Jimoty profile and add 「プロフィールにお知らせあり」 to the listing."],
+  "tips.ai": ["ショップがあれば、Muse・Grok Bot・ClaudeなどのAIエージェントで複数のサイトに同時掲載できます。ジモティーは一番売れますが外部リンクに厳しいので、ショップURLはプロフィールに書き、出品文に「プロフィールにお知らせあり」と添えて数点だけに。ほかはFacebookマーケットプレイス、Craigslist、Karrotなど、AIで投稿しやすい場所がおすすめ。受付中かどうかが買い手にもすぐ分かるので、お互いの時間が節約できます。", "If you have a shop, an AI agent like Muse, Grok Bot or Claude can cross-post to several sites at once. Jimoty sells best, but it is strict about outside links, so put the shop URL in your profile, add 「プロフィールにお知らせあり」 to the listing, and only post a few items there. Facebook Marketplace, Craigslist, Karrot and other agent-friendly sites are a good fit too. Buyers can see upfront whether an item is still open for requests, which saves time for both of you."],
   "tips.large": ["冷蔵庫などの大型品はプロの引き取り業者へ。買取価格が良く、搬出も任せられます。", "For large items like fridges, use a professional pickup service. They pay better and handle the carrying."],
   "tips.spec": ["テニス用品やバイクなどの専門品は買取専門店へ。引き取りに来てくれる店もあります。", "For specialty items like tennis gear or motorcycles, try a trade-in shop. Some will come to pick up."],
   "tips.copy": ["プロンプトをコピー", "Copy prompt"],
