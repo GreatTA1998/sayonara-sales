@@ -217,6 +217,10 @@ export function shopItemOff(s: { itemOff?: unknown }) {
   const n = Math.floor(Number(s.itemOff));
   return Number.isFinite(n) && n >= 0 ? n : DEF_OFF;
 }
+/** Items checkout will request: still listed, in `picked`, not 予約済/引取済. */
+export const cartItems = <T extends { id: string; taken?: boolean }>(items: T[], picked: Set<string>) =>
+  items.filter((i) => picked.has(i.id) && !i.taken);
+
 export const cartDiscount = (n: number, off: number) => (off > 0 && n > 0 ? off * n : 0);
 /** Payable yen after まとめ買い discount. Never below 0. */
 export const cartTotal = (items: { price?: number | null }[], off: number) =>
