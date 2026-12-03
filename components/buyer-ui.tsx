@@ -523,7 +523,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             {!days.length ? <p className="sw">予約できる日がありません。</p> : null}
             <p className="total">現金合計 {money(cartTotal(pickedItems, itemOff))}</p>
             {cartOff > 0 ? (
-              <p className="hint">まとめ買い −{money(cartOff)}（1点¥{itemOff.toLocaleString("ja-JP")}×{pickedItems.length}）</p>
+              <p className="hint">まとめ買い −{money(cartOff)}（2点目から1点¥{itemOff.toLocaleString("ja-JP")}×{pickedItems.length - 1}）</p>
             ) : null}
             <ul className="claim-items">{pickedItems.map((i) => (
               <li key={i.id}><span>{i.name?.trim() || "無題"}</span><span>{money(i.price)}</span></li>
