@@ -1469,11 +1469,11 @@ export default function ShopAdminView({ shop, name }: Props) {
             ) : null}
             </div>
             <div className="sheet-actions">
+            <div className="save-row" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="cta soft" disabled={busyOpen}
               onClick={() => void togglePause(open)}>
               {open.paused ? "再開" : "一時停止"}
             </button>
-            <div className="save-row" onClick={(e) => e.stopPropagation()}>
               <div className="save-more">
                 <IconBtn name="more" label="品目メニュー" disabled={busyOpen} size={24} className="more"
                   onClick={() => setItemMenu((v) => !v)} />
