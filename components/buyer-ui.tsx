@@ -505,6 +505,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
                   <input type="time" step={60} value={custom}
                     aria-label="他の時間"
                     onFocus={() => { if (custom) setSlot(custom); }}
+                    onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* already open */ } }}
                     onChange={(e) => {
                       const t = slotTime(e.target.value);
                       if (t && offerSlots.includes(t) && !slotTaken(state?.taken?.[day] || [], t)) {
