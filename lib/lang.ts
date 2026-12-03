@@ -47,7 +47,7 @@ const S: Record<string, [string, string]> = {
   "login.facebook": ["Facebook", "Facebook"],
   "login.line": ["LINE", "LINE"],
   "login.jimoty": ["ジモティー", "Jimoty"],
-  "login.jimotyNote": ["外部リンクが禁止のため、評価満点のアカウントも停止になりました。現在は対応していません", "Outside links aren't allowed — even a top-rated account was suspended. Not supported."],
+  "login.jimotyNote": ["ジモティーは外部URLを一切認めておらず、2年間高評価だった私のアカウントが停止されました。協力できればと思いますが、話し合いには応じてもらえていません。", "Jimoty has a zero outside URL policy and banned my top-rated account of 2 years. I wish we can collaborate but they’re not open to discussion."],
   "login.nick": ["ニックネーム", "Nickname"],
   "login.or": ["または", "or"],
   "login.lineNeed": ["このアカウントはLINEログインが必要です", "This account requires LINE login"],
