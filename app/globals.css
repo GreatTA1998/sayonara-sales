@@ -50,4 +50,3 @@
 .tp-input.rs-time{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:10px 6px;height:calc(var(--t-base) * 1.25 + 22px);-webkit-appearance:none;appearance:none;border:1px solid #ddd;border-radius:8px;background:#fff;font:inherit;font-size:var(--t-base);font-weight:var(--fw);line-height:1.25;text-align:center;color:var(--c)}
 .tp-input.rs-time::-webkit-date-and-time-value{min-width:0;margin:0 auto;text-align:center;line-height:1.25;min-height:1.25em}
 .tp-input.rs-time::-webkit-datetime-edit{padding:0;margin:0 auto}
-.site-notice{box-sizing:border-box;width:calc(100% - 2*var(--page-px));max-width:var(--page-max);margin:8px auto 10px;padding:10px 12px;border-radius:8px;background:#fff8f0;color:var(--c);font-size:var(--t-sm);line-height:1.45;text-wrap:pretty}.site-notice a{color:var(--c-line);font-weight:var(--fw-bold);text-decoration:none}
