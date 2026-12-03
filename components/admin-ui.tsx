@@ -595,12 +595,12 @@ export default function ShopAdminView({ shop, name }: Props) {
   }
 
   /** One empty listing per group (written first, in order); then each group uploads its photos. */
-  async function addGroups(groups: File[][]) {
+  async function addGroups(groups: { files: File[]; name: string }[]) {
     setErr(null);
-    for (const files of groups) {
+    for (const { files, name } of groups) {
       const id = uid("i");
       try {
-        await adminAct(shop, { action: "add", id, name: "", photos: [] });
+        await adminAct(shop, { action: "add", id, name: name.trim(), photos: [] });
         void queueAppend(id, files);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "失敗しました";
@@ -1237,7 +1237,7 @@ export default function ShopAdminView({ shop, name }: Props) {
         existing={camItemId ? pics : undefined}
         onRemoveExisting={(u) => open && void deletePhoto(open, u)}
         onClose={() => { setCamOpen(false); setCamItemId(null); }}
-        onDone={(groups) => (camItemId ? void queueAppend(camItemId, groups[0]) : void addGroups(groups))} />
+        onDone={(groups) => (camItemId ? void queueAppend(camItemId, groups[0].files) : void addGroups(groups))} />
 
       {!empty && (
         <>
