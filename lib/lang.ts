@@ -88,6 +88,7 @@ const S: Record<string, [string, string]> = {
   "buy.cta": ["引き取りを依頼", "Request pickup"],
   "buy.headerCta": ["引取依頼", "Request"],
   "buy.lineMessaged": ["メッセージ送信済み", "Messaged"],
+  "notice.jimoty": ["ジモティーのアカウントが外部リンク掲載のため停止されました。受け渡しの日時が確定済みの方は、予定どおり伺います。それ以外の方は{line}でご連絡ください。", "Jimoty has banned my account for linking to an external site. If we have a pick-up scheduled and confirmed, I will still show up. Otherwise, please contact me via {line}."],
   "badge.req": ["依頼中", "Requested"],
   "badge.booked": ["予約済", "Reserved"],
   "badge.sold": ["引取済", "Picked up"],
