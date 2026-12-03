@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useBodyScrollLock } from "@/components/snack";
-import PhotoGroup, { type Shot } from "@/components/photo-group";
+import PhotoGroup, { type GroupOut, type Shot } from "@/components/photo-group";
 import { compressImage } from "@/lib/compress";
 import { t, useLang } from "@/lib/lang";
 
@@ -9,7 +9,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   /** 次へ / 出品: photos grouped per listing (append mode: one group). */
-  onDone: (groups: File[][]) => void;
+  onDone: (groups: GroupOut[]) => void;
   /** Append mode: the listing's current photos (shown first) and ×. Omit to create new listings. */
   existing?: string[];
   onRemoveExisting?: (url: string) => void;
@@ -200,9 +200,11 @@ export default function SquareCam({ open, onClose, onDone, existing, onRemoveExi
     onClose();
   }
 
-  function finish(groups: File[][]) {
+  function finish(groups: File[][] | GroupOut[]) {
     close();
-    onDone(groups);
+    onDone(groups[0] && "files" in (groups[0] as GroupOut)
+      ? groups as GroupOut[]
+      : (groups as File[][]).map((files) => ({ files, name: "" })));
   }
 
   function unshot(url: string) {

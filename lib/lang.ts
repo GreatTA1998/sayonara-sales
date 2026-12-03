@@ -15,6 +15,8 @@ const S: Record<string, [string, string]> = {
   "pg.list": ["{n}点を出品", "List {n} items"],
   "pg.del": ["写真を削除", "Delete photo"],
   "pg.hint": ["ドラッグで写真を別の商品へ移動", "Drag photos to another item"],
+  "pg.item": ["{n}点目", "Item {n}"],
+  "pg.name": ["品名", "Name"],
   "nav.req": ["依頼{n}件", "{n} requests"],
   "me.title": ["マイページ", "My page"],
   "me.login": ["ログイン", "Log in"],

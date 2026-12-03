@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "@/lib/lang";
 
 export type Shot = { url: string; file: File };
+export type GroupOut = { files: File[]; name: string };
 type Over = { row: number | "new"; at: number };
 type Drag = { ph: Shot; x: number; y: number; over: Over | null };
 
@@ -18,18 +19,35 @@ function place(rows: Shot[][], ph: Shot, o: Over): Shot[][] {
   return next.filter((r) => r.length);
 }
 
+/** Keep names attached to the row's lead photo when groups move or vanish. */
+function namesFor(next: Shot[][], prev: Shot[][], prevNames: string[]) {
+  return next.map((row) => {
+    const i = prev.findIndex((r) => r[0]?.url === row[0]?.url);
+    return i >= 0 ? prevNames[i] : "";
+  });
+}
+
 /** Step 2: one row per listing, each owning its photos. Pointer-event drag (mouse: instant, touch: press and hold). */
 export default function PhotoGroup({ shots, onBack, onList }: {
   shots: Shot[];
   onBack: (left: Shot[]) => void;
-  onList: (groups: File[][]) => void;
+  onList: (groups: GroupOut[]) => void;
 }) {
   const lang = useLang();
   const [rows, setRows] = useState<Shot[][]>(() => shots.map((s) => [s]));
+  const [names, setNames] = useState<string[]>(() => shots.map(() => ""));
   const [drag, setDrag] = useState<Drag | null>(null);
   const g = useRef<{ id: number; ph: Shot; sx: number; sy: number; on: boolean; timer: number; begin: () => void } | null>(null);
   const over = useRef<Over | null>(null);
   const body = useRef<HTMLDivElement>(null);
+
+  function setGroups(fn: (r: Shot[][]) => Shot[][]) {
+    setRows((r) => {
+      const next = fn(r);
+      setNames((n) => namesFor(next, r, n));
+      return next;
+    });
+  }
 
   // Once a touch drag has begun, stop the page from scrolling under the finger.
   useEffect(() => {
@@ -92,12 +110,12 @@ export default function PhotoGroup({ shots, onBack, onList }: {
     const o = over.current;
     over.current = null;
     setDrag(null);
-    if (s.on && o) setRows((r) => place(r, s.ph, o));
+    if (s.on && o) setGroups((r) => place(r, s.ph, o));
   }
 
   function del(ph: Shot) {
     URL.revokeObjectURL(ph.url);
-    setRows((r) => r.map((x) => x.filter((p) => p !== ph)).filter((x) => x.length));
+    setGroups((r) => r.map((x) => x.filter((p) => p !== ph)).filter((x) => x.length));
   }
 
   return (
@@ -110,15 +128,22 @@ export default function PhotoGroup({ shots, onBack, onList }: {
 
       <div className="pg-body" ref={body}>
         {rows.map((row, ri) => (
-          <div key={row[0].url} data-row={ri} className={`pg-row${drag?.over?.row === ri ? " over" : ""}`}>
-            <span className="pg-n">{ri + 1}</span>
-            {row.map((ph, k) => (
-              <span key={ph.url} data-th className={`pg-th${drag?.ph === ph ? " lift" : ""}${drag?.over?.row === ri && drag.over.at === k ? " ins" : ""}${drag?.over?.row === ri && drag.over.at === row.length && k === row.length - 1 ? " ins-end" : ""}`}
-                onPointerDown={(e) => down(e, ph)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-                <img src={ph.url} alt="" draggable={false} />
-                <button type="button" className="pg-del" aria-label={t("pg.del", lang)} onClick={() => del(ph)}>×</button>
-              </span>
-            ))}
+          <div key={row[0].url} data-row={ri} className={`pg-row named${drag?.over?.row === ri ? " over" : ""}`}>
+            <div className="pg-head">
+              <span className="pg-n">{ri + 1}</span>
+              <input className="pg-name" type="text" value={names[ri] || ""}
+                placeholder={t("pg.item", lang, { n: ri + 1 })} aria-label={t("pg.name", lang)}
+                onChange={(e) => setNames((n) => n.map((v, i) => (i === ri ? e.target.value : v)))} />
+            </div>
+            <div className="pg-photos">
+              {row.map((ph, k) => (
+                <span key={ph.url} data-th className={`pg-th${drag?.ph === ph ? " lift" : ""}${drag?.over?.row === ri && drag.over.at === k ? " ins" : ""}${drag?.over?.row === ri && drag.over.at === row.length && k === row.length - 1 ? " ins-end" : ""}`}
+                  onPointerDown={(e) => down(e, ph)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+                  <img src={ph.url} alt="" draggable={false} />
+                  <button type="button" className="pg-del" aria-label={t("pg.del", lang)} onClick={() => del(ph)}>×</button>
+                </span>
+              ))}
+            </div>
           </div>
         ))}
         {drag ? <div data-row="new" className={`pg-new${drag.over?.row === "new" ? " over" : ""}`}>＋</div> : null}
@@ -126,7 +151,7 @@ export default function PhotoGroup({ shots, onBack, onList }: {
 
       <div className="pg-foot">
         <button type="button" className="cta go" disabled={!rows.length}
-          onClick={() => onList(rows.map((r) => r.map((p) => p.file)))}>{t("pg.list", lang, { n: rows.length })}</button>
+          onClick={() => onList(rows.map((r, i) => ({ files: r.map((p) => p.file), name: (names[i] || "").trim() })))}>{t("pg.list", lang, { n: rows.length })}</button>
       </div>
 
       {drag && <img className="pg-ghost" src={drag.ph.url} alt="" style={{ transform: `translate(${drag.x - 36}px,${drag.y - 36}px)` }} />}
