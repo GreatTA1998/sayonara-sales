@@ -8,6 +8,24 @@ export const waiterCovers = (w: Waiter, itemId: string) => !w.itemIds || w.itemI
 export const waitersFor = (waiters: Waiter[] | undefined, itemId: string) =>
   (waiters || []).filter((w) => waiterCovers(w, itemId));
 
+/** Back-ups still on cancelled claims that included this item (FIFO, first account wins). */
+export function waitersFromCancelled(
+  claims: { status: string; itemIds: string[]; waiters?: Waiter[] }[],
+  itemId: string,
+): Waiter[] {
+  const out: Waiter[] = [];
+  const seen = new Set<string>();
+  for (const c of claims) {
+    if (c.status !== "cancelled" || !c.itemIds.includes(itemId)) continue;
+    for (const w of waitersFor(c.waiters, itemId)) {
+      if (seen.has(w.account)) continue;
+      seen.add(w.account);
+      out.push(w);
+    }
+  }
+  return out;
+}
+
 export type Promotion = {
   winner: Waiter;
   /** Items the winner takes: the free items they queued for. */
