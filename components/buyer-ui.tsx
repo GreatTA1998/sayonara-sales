@@ -12,7 +12,7 @@ import { afterLbl, dayLbl, daysBetween, tokyoYmd } from "@/lib/days";
 import { WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { isJa, t, useLang } from "@/lib/lang";
-import { CHECKOUT_PLATFORMS, platformOpts } from "@/lib/platforms";
+import { PLATFORMS, platformOpts } from "@/lib/platforms";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
@@ -131,7 +131,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const otherHref = extHref(otherUrl);
   const canOther = !!otherUrl;
   const methodOpts = [
-    ...platformOpts(lang, CHECKOUT_PLATFORMS.filter((id) => id !== "jimoty")),
+    ...platformOpts(lang, PLATFORMS.filter((id) => id !== "jimoty")),
     ...(canOther ? [["other", CH.other[0]] as [Method, string]] : []),
     ...platformOpts(lang, ["jimoty"]),
   ];
@@ -378,7 +378,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             const n = getName();
             if (n) setLineName(n);
             setOpenId(null); setSlot(null); setChanOk(false); setErr(null); setCheckout(true);
-            setMethod("line");
+            setMethod(PLATFORMS[0]);
           }}>
           <CartCountIcon n={pickedItems.length} />{t("buy.headerCta", lang)}
         </button>
