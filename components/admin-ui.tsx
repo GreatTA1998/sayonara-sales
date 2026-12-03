@@ -1321,9 +1321,9 @@ export default function ShopAdminView({ shop, name }: Props) {
               <>
             <p className="tl-when">{dayLbl(claimOpen.day)} {slotTime(claimOpen.slot) || "—"}{claimOpen.status === "picked_up" ? " · 引取済" : ""}</p>
             {claimWho(claimOpen) ? <p className="hint">{claimWho(claimOpen)}</p> : null}
-            {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: 8 }}>{methodJa(claimOpen.contactMethod)}</div> : null}
+            {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: "var(--s2)" }}>{methodJa(claimOpen.contactMethod)}</div> : null}
             {claimOpen.spotName ? (
-              <p className="hint" style={{ marginBottom: 8 }}>
+              <p className="hint" style={{ marginBottom: "var(--s2)" }}>
                 {claimOpen.spotMapsUrl
                   ? <a className="linelink" href={claimOpen.spotMapsUrl} target="_blank" rel="noopener noreferrer">{claimOpen.spotName}</a>
                   : claimOpen.spotName}
