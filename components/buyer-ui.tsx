@@ -18,7 +18,7 @@ import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
-  bookableDays, cartAfter, cartDiscount, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
+  bookableDays, cartAfter, cartDiscount, cartItems, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
 import { extHref, telHref } from "@/lib/sale";
@@ -161,6 +161,12 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       const next = toBuyerState(shop, s);
       setState(next);
       onReadyRef.current?.();
+      setPicked((p) => {
+        const keep = new Set(cartItems(next.items, p).map((i) => i.id));
+        if (keep.size === p.size) return p;
+        try { localStorage.setItem(cartKey, JSON.stringify([...keep])); } catch { /* ignore */ }
+        return keep;
+      });
       setOpenId((id) => {
         const want = id || fromUrl;
         return want && next.items.some((i) => i.id === want) ? want : null;
@@ -229,7 +235,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const gridItems = [...(state?.items || [])].sort(byPrice(priceDir));
   const listItems = visibleItems(gridItems, showSold, showReserved);
   const hiddenHint = listItems.length === 0 ? hiddenHintKey(gridItems, showSold, showReserved) : null;
-  const pickedItems = (state?.items || []).filter((i) => picked.has(i.id) && !locked(i));
+  const pickedItems = cartItems(state?.items || [], picked);
   const waitItems = (state?.items || []).filter((i) => i.waitAs?.some((a) => myKeys.includes(a)));
   const after = cartAfter(pickedItems);
   const shopDays = state?.days || [];
@@ -416,7 +422,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       )}
       <Listings items={listItems} dense={dense}
         onSelect={(it) => { setErr(null); setOpenId(it.id); }}
-        classNameFor={(item) => `${picked.has(item.id) ? "on" : ""}${item.sold ? " sold" : item.taken ? " booked" : item.reqN ? " req" : ""}`.trim()} />
+        classNameFor={(item) => `${pickedItems.some((i) => i.id === item.id) ? "on" : ""}${item.sold ? " sold" : item.taken ? " booked" : item.reqN ? " req" : ""}`.trim()} />
       {open && !checkout && (
         <div className="mask drawer" role="dialog" aria-modal="true" aria-label={open.name} {...detailMask}>
           <div className="sheet drawer" onClick={(e) => e.stopPropagation()}>
