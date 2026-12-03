@@ -36,7 +36,7 @@ export type Store = {
   pickupSpots?: PickupSpot[];
   pickupFrom?: string; pickupTo?: string; moveOut?: string;
   leadDays?: number;
-  /** Yen off per cart item. unset → DEF_OFF; 0 = off. Legacy minItems/minTotal ignored. */
+  /** Yen off per additional cart item (not the first). unset → DEF_OFF; 0 = off. */
   itemOff?: number;
   published?: boolean;
   ownerUid?: string;
@@ -221,13 +221,13 @@ export function shopItemOff(s: { itemOff?: unknown }) {
 export const cartItems = <T extends { id: string; taken?: boolean }>(items: T[], picked: Set<string>) =>
   items.filter((i) => picked.has(i.id) && !i.taken);
 
-export const cartDiscount = (n: number, off: number) => (off > 0 && n > 0 ? off * n : 0);
+export const cartDiscount = (n: number, off: number) => (off > 0 && n > 1 ? off * (n - 1) : 0);
 /** Payable yen after まとめ買い discount. Never below 0. */
 export const cartTotal = (items: { price?: number | null }[], off: number) =>
   Math.max(0, items.reduce((n, i) => n + (i.price ?? 0), 0) - cartDiscount(items.length, off));
 /** Soft encourage when discount is on. */
 export function cartRule(off: number): string | null {
-  return off > 0 ? `まとめ買い：1点あたり¥${off.toLocaleString("ja-JP")}引き` : null;
+  return off > 0 ? `まとめ買い：2点目から1点¥${off.toLocaleString("ja-JP")}引き` : null;
 }
 /** Persist seller rate; clears legacy min floors. Blank/NaN → 0 (off). */
 export function applyItemOff(s: Store, raw: { itemOff?: unknown }) {

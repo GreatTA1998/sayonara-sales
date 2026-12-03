@@ -1265,7 +1265,7 @@ export default function ShopAdminView({ shop, name }: Props) {
           <label className="float lead"><span>1点割引</span>
             <span className="lead-row">
               <input type="number" min={0} step={50} inputMode="numeric"
-                aria-label="1点あたり割引円（0でオフ）" value={itemOff}
+                aria-label="追加1点あたりの割引円（0でオフ）" value={itemOff}
                 onChange={(e) => setItemOff(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                 onBlur={() => void saveItemOff()} />
               <span aria-hidden="true">円</span>
@@ -1285,7 +1285,7 @@ export default function ShopAdminView({ shop, name }: Props) {
             </span>
           </label>
         </div>
-        <p className="hint">まとめ買いほどお得：カート点数×円を現金合計から引きます（0でオフ）</p>
+        <p className="hint">まとめ買いほどお得：2点目から1点あたり円を現金合計から引きます（0でオフ）</p>
         <div className="slot-edit" role="list" aria-label="受取時間">
           {slots.map((s) => (
             <button key={s} type="button" className="slot" role="listitem"
