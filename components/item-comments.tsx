@@ -165,7 +165,7 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
 
   return (
     <section className="cmt" aria-label={t("cmt.title", lang)}>
-      <h3 className="cmt-h">{t("cmt.title", lang)}{rows?.length ? ` (${rows.length})` : ""}</h3>
+      <h3 className="cmt-h">{t("cmt.title", lang)}{rows?.length ? ` (${rows.length})` : ""}{identified ? <span className="cmt-who"><b>{name}</b>{lineUid ? <span className="cmt-via line">LINE</span> : null}</span> : null}</h3>
       {rows === null ? (msg ? <p className="err">{msg}</p> : <p className="cmt-pending" aria-busy="true" />) : null}
       {rows && rows.length > 0 ? (
         <ul className="cmt-list">
@@ -191,7 +191,6 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
         </ul>
       ) : null}
       <div className="cmt-form">
-        {identified ? <p className="cmt-who"><b>{name}</b>{lineUid ? <span className="cmt-via line">LINE</span> : null}</p> : null}
         <label className="float"><span>{t("cmt.ph", lang)}</span>
           <textarea className="grow" value={text} maxLength={COMMENT_MAX} rows={1} onChange={(e) => setText(e.target.value)} /></label>
         <div className="cmt-send">

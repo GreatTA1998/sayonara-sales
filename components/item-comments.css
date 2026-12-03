@@ -1,5 +1,5 @@
 .cmt{margin:6px 0 0;padding:12px 0 0;border-top:1px solid #e3e3e3;display:flex;flex-direction:column;gap:8px}
-.cmt-h{margin:0;font-size:var(--t-sm);font-weight:var(--fw-bold);color:var(--c-muted)}
+.cmt-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin:0;font-size:var(--t-sm);font-weight:var(--fw-bold);color:var(--c-muted)}
 .cmt-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .cmt-row{padding:8px 10px;border-radius:8px;background:#f1f1f1}
 .cmt-row.seller{background:#fff3df}
@@ -15,4 +15,4 @@
 .cmt-send button{flex:0 0 auto;padding:8px 16px;border:0;border-radius:8px;background:var(--c-go);font-weight:var(--fw-bold);cursor:pointer}
 .cmt-send button:disabled{opacity:.45;cursor:not-allowed}
 
-.cmt-who{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t-sm);color:var(--c-muted)}.cmt-who b{font-size:var(--t-base);color:var(--c);font-weight:var(--fw-bold)}.cmt-pending{height:2.2rem;margin:0;border-radius:8px;background:#eee;animation:cmt-pulse 1s ease-in-out infinite}@keyframes cmt-pulse{50%{opacity:.4}}
+.cmt-who{display:flex;align-items:center;gap:var(--s2);margin:0;min-width:0;font-size:var(--t-sm);color:var(--c-muted)}.cmt-who b{font-size:var(--t-base);color:var(--c);font-weight:var(--fw-bold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmt-pending{height:2.2rem;margin:0;border-radius:8px;background:#eee;animation:cmt-pulse 1s ease-in-out infinite}@keyframes cmt-pulse{50%{opacity:.4}}
