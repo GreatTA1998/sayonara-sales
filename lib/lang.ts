@@ -14,7 +14,7 @@ const S: Record<string, [string, string]> = {
   "pg.title": ["商品に分ける", "Group into items"],
   "pg.list": ["{n}点を出品", "List {n} items"],
   "pg.del": ["写真を削除", "Delete photo"],
-  "pg.hint": ["ドラッグで写真を別の商品へ移動", "Drag photos to another item"],
+  "pg.hint": ["長押しで写真を別の商品へ移動", "Hold and drag photos to another item"],
   "pg.item": ["{n}点目", "Item {n}"],
   "pg.name": ["品名", "Name"],
   "nav.req": ["依頼{n}件", "{n} requests"],
