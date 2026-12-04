@@ -1198,6 +1198,10 @@ export default function ShopAdminView({ shop, name }: Props) {
               </ul>
             </div>
           </details>
+          <button type="button" className="share"
+            onClick={() => { /* one-click poster: generate A4 PDF of 受付中 items and download */ }}>
+            {t("tips.poster", lang)}
+          </button>
           <span className="save-more">
             <IconBtn name="more" label="その他" size={20}
               onClick={() => { setJmMore((v) => !v); setWipeTyped(null); }} />

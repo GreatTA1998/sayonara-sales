@@ -78,6 +78,7 @@ const S: Record<string, [string, string]> = {
   "tips.spec": ["テニス用品やバイクなどの専門品は買取専門店へ。引き取りに来てくれる店もあります。", "For specialty items like tennis gear or motorcycles, try a trade-in shop. Some will come to pick up."],
   "tips.copy": ["プロンプトをコピー", "Copy prompt"],
   "tips.copied": ["コピーしました", "Copied"],
+  "tips.poster": ["ポスターを作る", "Make poster"],
   "claim.manage": ["出品を管理", "Manage listings"],
   "splash.msg": ["このストアは日本語です。{lang}に翻訳しますか？", "This store is in Japanese. Translate to {lang}?"],
   "splash.yes": ["{lang}に翻訳", "Translate to {lang}"],
