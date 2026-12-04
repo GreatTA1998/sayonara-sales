@@ -27,6 +27,7 @@ import {
   type Store,
 } from "@/lib/store";
 import { SITE_URL } from "@/lib/site";
+import { posterModel } from "@/lib/poster";
 import { planPromotion, waitersFromCancelled, type Waiter } from "@/lib/waitlist";
 
 type Item = PhotoItem & { claimId?: string | null; note?: string; paused?: boolean; availableAfter?: string; jimoty?: boolean };
@@ -159,6 +160,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   const lang = useLang();
   const [ownOpen, setOwnOpen] = useState(false);
   const [tipsCopied, setTipsCopied] = useState(false);
+  const [posterBusy, setPosterBusy] = useState(false);
   const [ownBusy, setOwnBusy] = useState(false);
   const [camOpen, setCamOpen] = useState(false);
   const [camItemId, setCamItemId] = useState<string | null>(null);
@@ -954,6 +956,22 @@ export default function ShopAdminView({ shop, name }: Props) {
     } catch { w?.close(); show("失敗しました", "err"); }
   }
 
+  async function makePoster() {
+    if (!data || posterBusy) return;
+    const m = posterModel(`${SITE_URL}/s/${shop}`, pickupTo, flagged, tokyoYmd());
+    if (!m.shown.length) { show(t("poster.none", lang), "err"); return; }
+    setPosterBusy(true);
+    try {
+      const { makePosterPdf } = await import("@/lib/poster-draw");
+      const url = URL.createObjectURL(await makePosterPdf(m));
+      const a = Object.assign(document.createElement("a"), { href: url, download: `sayonara-poster-${shop}.pdf` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      show(t("poster.done", lang), "ok");
+    } catch { show(t("poster.fail", lang), "err"); }
+    setPosterBusy(false);
+  }
+
   return (
     <main className="buy admin">
       <header className="bar admin-bar">
@@ -1198,8 +1216,7 @@ export default function ShopAdminView({ shop, name }: Props) {
               </ul>
             </div>
           </details>
-          <button type="button" className="share"
-            onClick={() => { /* one-click poster: generate A4 PDF of 受付中 items and download */ }}>
+          <button type="button" className="share" disabled={!data || posterBusy} onClick={() => void makePoster()}>
             {t("tips.poster", lang)}
           </button>
           <span className="save-more">

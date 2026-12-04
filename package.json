@@ -24,12 +24,14 @@
     "test:shop-builder-spec": "tsx scripts/shop-builder-spec.test.ts",
     "test:shop-builder": "npx firebase-tools emulators:exec --only firestore,auth --project demo-sayonara \"tsx scripts/shop-builder.contract.test.ts\"",
     "test:waitlist": "tsx scripts/waitlist.test.ts",
-    "test": "npm run test:line && npm run test:slots && npm run test:cart && npm run test:cal && npm run test:prospect && npm run test:claim-items && npm run test:claim-move && npm run test:waitlist && npm run test:shop-builder-spec && npm run test:rules && npm run test:shop-builder"
+    "test:poster": "tsx scripts/poster.test.ts",
+    "test": "npm run test:line && npm run test:slots && npm run test:cart && npm run test:cal && npm run test:prospect && npm run test:claim-items && npm run test:claim-move && npm run test:waitlist && npm run test:poster && npm run test:shop-builder-spec && npm run test:rules && npm run test:shop-builder"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
     "firebase": "^11.10.0",
     "next": "^15.1.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sharp": "^0.35.5"
@@ -37,6 +39,7 @@
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
     "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "playwright-core": "^1.65.1",
     "tsx": "^4.23.15",
