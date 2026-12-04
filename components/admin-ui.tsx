@@ -1260,8 +1260,6 @@ export default function ShopAdminView({ shop, name }: Props) {
       <section className="prof-block">
         <div className="slot-add">
           <DateField label="退去日" value={pickupTo} onChange={(v) => { setPickupTo(v); void saveDates(v); }} />
-        </div>
-        <div className="slot-add">
           <label className="float lead"><span>1点割引</span>
             <span className="lead-row">
               <input type="number" min={0} step={50} inputMode="numeric"
