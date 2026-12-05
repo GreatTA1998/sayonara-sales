@@ -589,12 +589,12 @@ export default function ShopAdminView({ shop, name }: Props) {
   }
 
   /** One empty listing per group (written first, in order); then each group uploads its photos. */
-  async function addGroups(groups: { files: File[]; name: string }[]) {
+  async function addGroups(groups: { files: File[]; name: string; price: number | null }[]) {
     setErr(null);
-    for (const { files, name } of groups) {
+    for (const { files, name, price } of groups) {
       const id = uid("i");
       try {
-        await adminAct(shop, { action: "add", id, name: name.trim(), photos: [] });
+        await adminAct(shop, { action: "add", id, name: name.trim(), price, photos: [] });
         void queueAppend(id, files);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "失敗しました";

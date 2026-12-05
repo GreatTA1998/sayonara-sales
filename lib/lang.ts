@@ -17,6 +17,7 @@ const S: Record<string, [string, string]> = {
   "pg.hint": ["長押しで写真を別の商品へ移動", "Hold and drag photos to another item"],
   "pg.item": ["{n}点目", "Item {n}"],
   "pg.name": ["品名", "Name"],
+  "pg.price": ["価格", "Price"],
   "nav.req": ["依頼{n}件", "{n} requests"],
   "me.title": ["マイページ", "My page"],
   "me.login": ["ログイン", "Log in"],
