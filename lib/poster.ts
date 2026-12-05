@@ -1,6 +1,9 @@
 /** Neighbor poster: pure data + PDF wrapper. Drawing lives in poster-draw.ts (client canvas). */
 import { money } from "./money";
 
+/** A4 at 300dpi. */
+export const POSTER_W = 2480, POSTER_H = 3508;
+
 export type PosterIn = {
   id: string; price: number | null; photos?: string[];
   paused?: boolean; taken?: boolean; sold?: boolean; availableAfter?: string;

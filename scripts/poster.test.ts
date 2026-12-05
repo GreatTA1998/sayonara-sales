@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { jpegPdf, type PosterIn, posterDate, posterModel } from "../lib/poster";
+import { jpegPdf, POSTER_H, POSTER_W, type PosterIn, posterDate, posterModel } from "../lib/poster";
+import { jpegSize } from "../lib/poster-draw";
 
 const it = (id: string, price: number | null, extra: object = {}) => ({ id, price, photos: [`p${id}`], ...extra });
 const pick = (items: PosterIn[], dense: boolean) => posterModel("u", "2026-12-08", items, "2026-12-04", { dense, prices: true });
@@ -24,10 +25,15 @@ assert.deepEqual([posterDate("2026-01-05"), posterDate("nope"), posterModel("u",
 
 // PDF: header, one page, A4, valid xref offsets
 const jpg = new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
-const pdf = jpegPdf(jpg, 2480, 3508);
+const pdf = jpegPdf(jpg, POSTER_W, POSTER_H);
+assert.deepEqual([POSTER_W, POSTER_H], [2480, 3508]);
+// Minimal SOF0 JPEG 2480×3508 — the same check drawPoster runs on the blob.
+const sof = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x0d, 0xb4, 0x09, 0xb0, 0x03, 0x01, 0x22, 0x00, 0xff, 0xd9]);
+assert.deepEqual(jpegSize(sof), { w: 2480, h: 3508 });
+assert.deepEqual(jpegSize(jpg), { w: 0, h: 0 });
 const s = Buffer.from(pdf).toString("latin1");
 assert.ok(s.startsWith("%PDF-1.4") && s.trimEnd().endsWith("%%EOF"));
-assert.ok(s.includes("/MediaBox[0 0 595.28 841.89]") && s.includes("/Count 1") && s.includes("/Width 2480/Height 3508"));
+assert.ok(s.includes("/MediaBox[0 0 595.28 841.89]") && s.includes("/Count 1") && s.includes(`/Width ${POSTER_W}/Height ${POSTER_H}`));
 const xr = s.indexOf("xref\n");
 assert.equal(Number(/startxref\n(\d+)/.exec(s)![1]), xr);
 [...s.slice(xr).matchAll(/(\d{10}) 00000 n /g)].forEach((mm, i) => assert.equal(s.slice(+mm[1]).startsWith(`${i + 1} 0 obj`), true));
