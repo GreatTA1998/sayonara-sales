@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { t, useLang } from "@/lib/lang";
+import { isPriceDraft } from "@/lib/money";
+import { priceOf } from "@/lib/store";
 
 export type Shot = { url: string; file: File };
-export type GroupOut = { files: File[]; name: string };
+export type GroupOut = { files: File[]; name: string; price: number | null };
+type Draft = { name: string; price: string };
 type Over = { row: number | "new"; at: number };
 type Drag = { ph: Shot; x: number; y: number; over: Over | null };
 
@@ -19,11 +22,11 @@ function place(rows: Shot[][], ph: Shot, o: Over): Shot[][] {
   return next.filter((r) => r.length);
 }
 
-/** Keep names attached to the row's lead photo when groups move or vanish. */
-function namesFor(next: Shot[][], prev: Shot[][], prevNames: string[]) {
+/** Keep name and price attached to the row's lead photo when groups move or vanish. */
+function draftsFor(next: Shot[][], prev: Shot[][], prevDrafts: Draft[]) {
   return next.map((row) => {
     const i = prev.findIndex((r) => r[0]?.url === row[0]?.url);
-    return i >= 0 ? prevNames[i] : "";
+    return i >= 0 ? prevDrafts[i] : { name: "", price: "" };
   });
 }
 
@@ -35,7 +38,7 @@ export default function PhotoGroup({ shots, onBack, onList }: {
 }) {
   const lang = useLang();
   const [rows, setRows] = useState<Shot[][]>(() => shots.map((s) => [s]));
-  const [names, setNames] = useState<string[]>(() => shots.map(() => ""));
+  const [drafts, setDrafts] = useState<Draft[]>(() => shots.map(() => ({ name: "", price: "" })));
   const [drag, setDrag] = useState<Drag | null>(null);
   const g = useRef<{ id: number; ph: Shot; sx: number; sy: number; on: boolean; timer: number; begin: () => void } | null>(null);
   const over = useRef<Over | null>(null);
@@ -44,7 +47,7 @@ export default function PhotoGroup({ shots, onBack, onList }: {
   function setGroups(fn: (r: Shot[][]) => Shot[][]) {
     setRows((r) => {
       const next = fn(r);
-      setNames((n) => namesFor(next, r, n));
+      setDrafts((d) => draftsFor(next, r, d));
       return next;
     });
   }
@@ -131,9 +134,12 @@ export default function PhotoGroup({ shots, onBack, onList }: {
           <div key={row[0].url} data-row={ri} className={`pg-row named${drag?.over?.row === ri ? " over" : ""}`}>
             <div className="pg-head">
               <span className="pg-n">{ri + 1}</span>
-              <input className="pg-name" type="text" value={names[ri] || ""}
+              <input className="pg-name" type="text" value={drafts[ri]?.name || ""}
                 placeholder={t("pg.item", lang, { n: ri + 1 })} aria-label={t("pg.name", lang)}
-                onChange={(e) => setNames((n) => n.map((v, i) => (i === ri ? e.target.value : v)))} />
+                onChange={(e) => setDrafts((d) => d.map((v, i) => (i === ri ? { ...v, name: e.target.value } : v)))} />
+              <input className="pg-price" type="text" inputMode="text" pattern="-?[0-9]*" autoComplete="off"
+                value={drafts[ri]?.price || ""} placeholder="¥" aria-label={t("pg.price", lang)}
+                onChange={(e) => { if (isPriceDraft(e.target.value)) setDrafts((d) => d.map((v, i) => (i === ri ? { ...v, price: e.target.value } : v))); }} />
             </div>
             <div className="pg-photos">
               {row.map((ph, k) => (
@@ -151,7 +157,7 @@ export default function PhotoGroup({ shots, onBack, onList }: {
 
       <div className="pg-foot">
         <button type="button" className="cta go" disabled={!rows.length}
-          onClick={() => onList(rows.map((r, i) => ({ files: r.map((p) => p.file), name: (names[i] || "").trim() })))}>{t("pg.list", lang, { n: rows.length })}</button>
+          onClick={() => onList(rows.map((r, i) => ({ files: r.map((p) => p.file), name: (drafts[i]?.name || "").trim(), price: priceOf(drafts[i]?.price) })))}>{t("pg.list", lang, { n: rows.length })}</button>
       </div>
 
       {drag && <img className="pg-ghost" src={drag.ph.url} alt="" style={{ transform: `translate(${drag.x - 36}px,${drag.y - 36}px)` }} />}

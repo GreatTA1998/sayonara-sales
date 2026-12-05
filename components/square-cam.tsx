@@ -204,7 +204,7 @@ export default function SquareCam({ open, onClose, onDone, existing, onRemoveExi
     close();
     onDone(groups[0] && "files" in (groups[0] as GroupOut)
       ? groups as GroupOut[]
-      : (groups as File[][]).map((files) => ({ files, name: "" })));
+      : (groups as File[][]).map((files) => ({ files, name: "", price: null })));
   }
 
   function unshot(url: string) {
