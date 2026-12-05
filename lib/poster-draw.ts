@@ -29,9 +29,11 @@ export async function drawPoster(m: PosterModel, o: PosterOpts): Promise<Blob> {
   if (logo) c.drawImage(logo, W - M - mm(22), M, mm(22), (mm(22) * logo.height) / logo.width);
 
   const top = y + mm(6), room = fy - mm(4) - top, rows = m.shown.length / (m.cols || 1);
-  const tw = (W - 2 * M - gap * (m.cols - 1)) / m.cols, th = Math.min(tw * 1.3, (room - gap * (rows - 1)) / rows);
+  // Cover-cropped squares, scaled up to fill the space between heading and footer.
+  const th = Math.min((W - 2 * M - gap * (m.cols - 1)) / m.cols, (room - gap * (rows - 1)) / rows), tw = th;
+  const ox = M + (W - 2 * M - m.cols * tw - gap * (m.cols - 1)) / 2;
   m.shown.forEach((s, i) => {
-    const x = M + (i % m.cols) * (tw + gap), t = top + (room - rows * th - gap * (rows - 1)) / 2 + Math.floor(i / m.cols) * (th + gap), img = photos[i];
+    const x = ox + (i % m.cols) * (tw + gap), t = top + (room - rows * th - gap * (rows - 1)) / 2 + Math.floor(i / m.cols) * (th + gap), img = photos[i];
     c.save();
     c.beginPath(); c.roundRect(x, t, tw, th, mm(1.5)); c.clip();
     c.fillStyle = "#f3f3f3"; c.fillRect(x, t, tw, th);

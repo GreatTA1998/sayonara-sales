@@ -74,6 +74,7 @@ const S: Record<string, [string, string]> = {
   "tips.poster": ["ポスターを作る", "Make poster"],
   "poster.prices": ["価格を表示", "Show price"],
   "poster.save": ["PDFを保存", "Save PDF"],
+  "poster.image": ["画像を保存", "Save image"],
   "poster.print": ["セブン‐イレブンは「かんたんnetprint」、ファミマ・ローソンは「ネットワークプリント」のアプリで、コンビニ印刷できます。", "Print it at a convenience store: 7-Eleven's “かんたんnetprint” app, or “ネットワークプリント” at FamilyMart and Lawson."],
   "poster.none": ["写真付きの受付中の品がありません。", "No open items with photos yet."],
   "poster.fail": ["ポスターを作れませんでした。", "Couldn't make the poster."],
