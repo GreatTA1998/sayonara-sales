@@ -2,36 +2,31 @@
 import { money } from "./money";
 
 export type PosterIn = {
-  id: string; name: string; price: number | null; photos?: string[];
+  id: string; price: number | null; photos?: string[];
   paused?: boolean; taken?: boolean; sold?: boolean; availableAfter?: string;
 };
+export type PosterOpts = { dense: boolean; prices: boolean };
 export type PosterModel = {
   url: string;
-  /** Last 受け渡し day as "12/8", or "" when the shop has no date. */
   until: string;
-  shown: { name: string; price: string; photo: string }[];
-  /** 受付中 items not on the poster. */
-  more: number;
+  cols: number;
+  shown: { price: string; photo: string }[];
 };
-
-export const POSTER_PHOTOS = 4;
-
-export const posterPrice = (p: number | null) => (p === 0 ? "無料" : money(p));
 
 export function posterDate(ymd?: string) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd || "");
-  return m ? `${+m[1]}/${+m[2]}` : "";
+  return m ? `${+m[1]}月${+m[2]}日` : "";
 }
 
-/** 受付中 only. The strongest (highest price) with a photo fill the poster; the rest become ほか N点. */
-export function posterModel(url: string, until: string | undefined, items: PosterIn[], today: string): PosterModel {
-  const open = items.filter((i) => !i.paused && !i.taken && !i.sold && !(i.availableAfter && i.availableAfter > today));
-  const top = open.filter((i) => i.photos?.[0])
-    .sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity) || (a.id < b.id ? -1 : 1))
-    .slice(0, POSTER_PHOTOS);
+/** 受付中 with a photo, cheapest first (payouts, 無料, …; 要相談 last), in complete rows: 5×4 dense, 4×4 spacious. */
+export function posterModel(url: string, until: string | undefined, items: PosterIn[], today: string, o: PosterOpts): PosterModel {
+  const open = items.filter((i) => i.photos?.[0] && !i.paused && !i.taken && !i.sold && !(i.availableAfter && i.availableAfter > today))
+    .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || (a.id < b.id ? -1 : 1));
+  const cols = o.dense ? 5 : 4;
+  const n = open.length < cols ? open.length : Math.min(open.length - (open.length % cols), cols * 4);
   return {
-    url, until: posterDate(until), more: open.length - top.length,
-    shown: top.map((i) => ({ name: i.name.trim() || "無題", price: posterPrice(i.price), photo: i.photos![0] })),
+    url, until: posterDate(until), cols: Math.min(cols, n),
+    shown: open.slice(0, n).map((i) => ({ price: i.price === 0 ? "無料" : money(i.price), photo: i.photos![0] })),
   };
 }
 
