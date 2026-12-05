@@ -10,22 +10,26 @@ export function PosterSheet({ url, until, items, today, shop, onClose, onDone }:
 }) {
   const lang = useLang();
   useBodyScrollLock(true);
-  const [dense, setDense] = useState(true), [prices, setPrices] = useState(false), [pic, setPic] = useState<{ jpeg: Blob; src: string }>();
+  const [dense, setDense] = useState(true), [prices, setPrices] = useState(false), [pic, setPic] = useState<{ jpeg: Blob; pdf: Blob; src: string }>();
   const model = useMemo(() => posterModel(url, until, items, today, { dense, prices }), [url, until, items, today, dense, prices]);
   useEffect(() => {
     let src = "", dead = false;
-    import("@/lib/poster-draw").then(({ drawPoster }) => drawPoster(model, { dense, prices })).then((jpeg) => {
-      if (!dead) setPic({ jpeg, src: (src = URL.createObjectURL(jpeg)) });
-    }).catch(() => onDone(t("poster.fail", lang), "err"));
+    import("@/lib/poster-draw").then(({ drawPoster, posterPdf }) =>
+      drawPoster(model, { dense, prices }).then(async (jpeg) => {
+        const pdf = await posterPdf(jpeg);
+        if (!dead) setPic({ jpeg, pdf, src: (src = URL.createObjectURL(jpeg)) });
+      })).catch(() => onDone(t("poster.fail", lang), "err"));
     return () => { dead = true; URL.revokeObjectURL(src); };
   }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
-  async function save() {
+  async function save(kind: "jpeg" | "pdf") {
+    if (!pic) return;
+    const file = new File([kind === "pdf" ? pic.pdf : pic.jpeg], `sayonara-poster-${shop}.${kind === "pdf" ? "pdf" : "jpg"}`, { type: kind === "pdf" ? "application/pdf" : "image/jpeg" });
     try {
-      const { posterPdf } = await import("@/lib/poster-draw");
-      const href = URL.createObjectURL(await posterPdf(pic!.jpeg));
-      Object.assign(document.createElement("a"), { href, download: `sayonara-poster-${shop}.pdf` }).click();
-      onClose();
-    } catch { onDone(t("poster.fail", lang), "err"); }
+      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) { if ((e as { name?: string }).name === "AbortError") return; }
+    const href = URL.createObjectURL(file);
+    Object.assign(document.createElement("a"), { href, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
   }
   return (
     <div className="mask drawer" role="dialog" aria-modal="true" aria-label={t("tips.poster", lang)} onClick={onClose}>
@@ -35,11 +39,12 @@ export function PosterSheet({ url, until, items, today, shop, onClose, onDone }:
             <LayoutSeg dense={dense} onDense={setDense} />
             <label className="sold-tog"><input type="checkbox" checked={prices} onChange={(e) => setPrices(e.target.checked)} />{t("poster.prices", lang)}</label>
           </div>
-          <div className="poster-pic">{pic && <img src={pic.src} alt="" />}</div>
+          <div className="poster-pic">{pic && <img src={pic.src} alt="" width={210} height={297} />}</div>
           <p className="sn">{t("poster.print", lang)}</p>
         </div>
-        <div className="sheet-actions">
-          <button type="button" className="cta go" disabled={!pic} onClick={() => void save()}>{t("poster.save", lang)}</button>
+        <div className="sheet-actions dual">
+          <button type="button" className="cta soft" disabled={!pic} onClick={() => void save("jpeg")}>{t("poster.image", lang)}</button>
+          <button type="button" className="cta soft" disabled={!pic} onClick={() => void save("pdf")}>{t("poster.save", lang)}</button>
         </div>
       </div>
     </div>
