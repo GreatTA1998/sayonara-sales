@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { byPrice, hiddenHintKey, Listings, ListingTools, money, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
+import { byPrice, hiddenHintKey, Listings, ListingTools, money, PlatformSeg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { ShopBell } from "@/components/shop-bell";
 import { CartCountIcon } from "@/components/cart-ico";
@@ -12,16 +12,16 @@ import { afterLbl, dayLbl, daysBetween, tokyoYmd } from "@/lib/days";
 import { WL_KEY } from "@/components/line-oauth";
 import { bookShop, findOwnedShop, joinWaitLive, leaveWaitLive, listenShop } from "@/lib/live";
 import { isJa, t, useLang } from "@/lib/lang";
-import { PLATFORMS, platformOpts } from "@/lib/platforms";
+import { PLATFORMS, buyerField, isEmail, type Platform } from "@/lib/platforms";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
   adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
-  bookableDays, cartAfter, cartDiscount, cartItems, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
+  BUYER_NOTE_MAX, bookableDays, cartAfter, cartDiscount, cartItems, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
   shopPublished, shopSlots, slotTaken, slotTime, takenSlots, type Store,
 } from "@/lib/store";
-import { extHref, telHref } from "@/lib/sale";
+import { extHref } from "@/lib/sale";
 
 type Item = {
   id: string; name: string; price: number | null; note?: string;
@@ -40,14 +40,11 @@ type State = {
   published?: boolean; ownerUid?: string; ownerLineUid?: string;
 };
 type Receipt = { day: string; slot: string; total?: number };
-type Method = "craigslist" | "line" | "phone" | "facebook" | "other" | "jimoty";
+type Method = Platform;
 type Props = {
   shop: string; /** Flatten padding when embedded on home. */ embed?: boolean;
   onReady?: () => void;
 };
-const CH = { craigslist: ["Craigslist", "メッセージ済み", "Craigslist名"], line: ["LINE", "メッセージ送信済み", "LINE名"],
-  phone: ["電話", "メッセージ済み", "電話番号"], facebook: ["Facebook", "メッセージ済み", "Facebook名"],
-  other: ["その他", "メッセージ済み", "お名前"], jimoty: ["ジモティー", "メッセージ済み", "ジモティー名（依頼の識別）"] } as const;
 
 /** Confirmed only — pending is disclaimer + still 依頼可. */
 const locked = (i: Item) => i.taken;
@@ -107,6 +104,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const [custom, setCustom] = useState("");
   const [method, setMethod] = useState<Method | null>(null);
   const [lineName, setLineName] = useState("");
+  const [buyerNote, setBuyerNote] = useState("");
   const knownName = useSyncExternalStore(subscribeAuth, getName, () => "");
   const lineUid = useSyncExternalStore(subscribeAuth, getLineUid, () => "");
   const myShop = useSyncExternalStore(subscribeAuth, getId, () => "");
@@ -125,19 +123,17 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const open = (openId && state?.items.find((i) => i.id === openId)) || null;
   const myKeys = mineKeys(lineName);
   const facebookUrl = (state?.facebookUrl || "").trim();
-  const lineUrl = (state?.lineInviteUrl || "").trim(), phoneDisp = (state?.phone || "").trim();
+  const lineUrl = (state?.lineInviteUrl || "").trim();
   const craigslist = (state?.craigslist || "").trim();
   const otherUrl = (state?.otherUrl || "").trim();
   const otherHref = extHref(otherUrl);
-  const canOther = !!otherUrl;
-  const methodOpts = [
-    ...platformOpts(lang, PLATFORMS.filter((id) => id !== "jimoty")),
-    ...(canOther ? [["other", CH.other[0]] as [Method, string]] : []),
-    ...platformOpts(lang, ["jimoty"]),
-  ];
-  const clMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(craigslist) ? `mailto:${craigslist}` : "";
-  const sellerHref: Record<Method, string> = { line: lineUrl, craigslist: clMail, facebook: facebookUrl, phone: telHref(phoneDisp), other: otherHref, jimoty: "" };
-  const sellerLbl: Record<Method, string> = { line: lineUrl ? "LINE招待リンク" : "", craigslist, facebook: facebookUrl ? "Facebook Marketplace" : "", phone: phoneDisp, other: otherHref ? "その他の連絡先" : otherUrl, jimoty: "" };
+  const sellerHref: Record<Method, string> = {
+    line: lineUrl, facebook: facebookUrl, email: "", jimoty: "", other: "",
+  };
+  const sellerLbl: Record<Method, string> = {
+    line: lineUrl ? "LINE招待リンク" : "", facebook: facebookUrl ? "Facebook Marketplace" : "",
+    email: "", jimoty: "", other: "",
+  };
   const sellerOf = (m: Method) => ({ href: sellerHref[m], lbl: sellerLbl[m] });
   const hasSeller = (m: Method) => !!(sellerOf(m).href || sellerOf(m).lbl);
   const left = state?.moveOut ? daysBetween(tokyoYmd(), state.moveOut).length : 0;
@@ -252,7 +248,8 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const clash = !!slot && slotTaken(state?.taken?.[day] || [], slot);
   const itemOff = shopItemOff({ itemOff: state?.itemOff });
   const cartOff = cartDiscount(pickedItems.length, itemOff);
-  const canSend = !!slot && !clash && !!method && method !== "jimoty" && method !== "phone" && !!contactVal
+  const canSend = !!slot && !clash && !!method && method !== "jimoty" && !!contactVal
+    && (method !== "email" || isEmail(contactVal))
     && (!hasSeller(method) || chanOk) && pickedItems.length > 0 && (!after || day >= after);
   const rule = state?.rule || null;
 
@@ -324,24 +321,27 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       taken: { ...prev.taken, [day]: [...new Set([...(prev.taken[day] || []), slot])] },
     });
     try {
+      const note = buyerNote.trim().slice(0, BUYER_NOTE_MAX);
       const data = await bookShop(shop, {
         day, slot, itemIds, contactMethod: method, contact: contactVal,
-        lineUid: lineUid || undefined,
+        lineUid: lineUid || undefined, ...(note ? { buyerNote: note } : {}),
       });
-      if (method === "craigslist" || method === "facebook" || (method === "line" && !hardLine)) openShop(contactVal, method);
+      if (method === "facebook" || method === "email" || method === "other" || (method === "line" && !hardLine)) {
+        openShop(contactVal, method);
+      }
       pushBuy({
         code: String(data.code || ""), shop, day, slot,
         items: Array.isArray(data.items) ? data.items.map(String) : [],
       });
       notifyOwnerRequest(shop, {
         buyer: contactVal, items: Array.isArray(data.items) ? data.items.map(String) : [],
-        day, slot,
+        day, slot, ...(note ? { note } : {}),
       });
       setCheckout(false); setOpenId(null);
       setReceipt({ day, slot, total: data.total });
       setPicked(new Set());
       try { localStorage.removeItem(cartKey); } catch { /* ignore */ }
-      setSlot(null); setCustom(""); setMethod(null); setChanOk(false);
+      setSlot(null); setCustom(""); setMethod(null); setChanOk(false); setBuyerNote("");
     } catch (e) { setErr(e instanceof Error ? e.message : "失敗しました"); }
     finally { setBusy(false); }
   }
@@ -531,24 +531,32 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span>{money(i.price)}</span></li>
             )))}</ul>
             <div className="field contact"><span>連絡方法</span>
-              <Seg label="連絡方法" value={method || ""} onPick={(v) => { setMethod(v as Method); setChanOk(false); }}
-                opts={methodOpts} />
+              <PlatformSeg lang={lang} label="連絡方法" value={method || ""}
+                onPick={(v) => { setMethod(v as Method); setChanOk(false); }} />
               {method === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : method && <>
                 {hasSeller(method) ? (
                   <div className="linebox">
                     {sellerOf(method).href ? <a className={method === "facebook" ? "linelink fb" : method === "line" ? "linelink" : "ext-link"} target="_blank" rel="noopener noreferrer"
                       href={sellerOf(method).href}>{sellerOf(method).lbl}</a> : <span>{sellerOf(method).lbl}</span>}
                     <label className="late-check"><input type="checkbox" checked={chanOk}
-                      onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : CH[method][1]}</label>
+                      onChange={(e) => setChanOk(e.target.checked)} />{method === "line" ? t("buy.lineMessaged", lang) : "メッセージ済み"}</label>
                   </div>
                 ) : null}
-                <label className="float"><span>{CH[method][2]}</span>
-                  <input value={lineName} onChange={(e) => setLineName(e.target.value)}
-                    placeholder={method === "craigslist" ? "表示名またはメール" : method === "phone" ? "080-0000-0000" : "表示名"}
-                    inputMode={method === "phone" ? "tel" : "text"} autoComplete="nickname"
-                    enterKeyHint="done" /></label>
+                {(() => {
+                  const f = buyerField(method, lang);
+                  if (!f) return null;
+                  return (
+                    <label className="float"><span>{f.label}</span>
+                      <input value={lineName} onChange={(e) => setLineName(e.target.value)}
+                        type={f.type} placeholder={f.placeholder} inputMode={f.inputMode}
+                        autoComplete={f.autoComplete} enterKeyHint="done" /></label>
+                  );
+                })()}
               </>}
             </div>
+            <label className="float"><span>{t("buy.notes", lang)}</span>
+              <textarea className="grow" rows={1} value={buyerNote} maxLength={BUYER_NOTE_MAX}
+                onChange={(e) => setBuyerNote(e.target.value)} /></label>
             {err && <div className="err">{err}</div>}
             </div>
             <div className="sheet-actions">

@@ -17,7 +17,7 @@ export function notifyLine(
 
 /** New pickup request → owner OA push. Server looks up ownerLineUid; no-ops if none. */
 export function notifyOwnerRequest(shop: string, p: {
-  buyer: string; items: string[]; day: string; slot: string;
+  buyer: string; items: string[]; day: string; slot: string; note?: string;
 }) {
   if (typeof window === "undefined" || !shop) return;
   void fetch("/api/line/push", {

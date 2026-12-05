@@ -19,6 +19,7 @@ function textParams(body: Record<string, unknown>) {
     reason: String(body.reason || "").trim().slice(0, 400),
     buyer: String(body.buyer || body.contact || "").trim().slice(0, 40),
     items: Array.isArray(body.items) ? body.items.map((x) => String(x).trim()).filter(Boolean).slice(0, 12) : [],
+    note: String(body.note || "").trim().slice(0, 200),
   };
 }
 

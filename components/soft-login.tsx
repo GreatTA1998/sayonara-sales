@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { LineLoginLink } from "@/components/line-oauth";
-import { Seg } from "@/components/photo-listing";
+import { PlatformSeg } from "@/components/photo-listing";
 import { t, useLang } from "@/lib/lang";
-import { PLATFORMS, platformOpts, type Platform } from "@/lib/platforms";
+import { PLATFORMS, buyerField, type Platform } from "@/lib/platforms";
 import { softLogin } from "@/lib/shop";
 
 type Props = {
@@ -26,7 +26,7 @@ export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
         e.preventDefault();
         const n = nick.trim();
         if (!n || mode === "jimoty") return;
-        const id = softLogin("", mode === "line" ? n : "", mode === "facebook" ? n : "", mode === "craigslist" ? n : "");
+        const id = softLogin({ [mode]: n });
         if (id === null) { setErr(t("login.lineNeed", lang)); return; }
         setErr(""); setNick("");
         onDone?.(id);
@@ -35,15 +35,18 @@ export function SoftLoginForm({ onDone, onNavigate, ret }: Props) {
       <LineLoginLink ret={ret} onNavigate={onNavigate}>{t("login.lineBtn", lang)}</LineLoginLink>
       <p className="or" role="separator">{t("login.or", lang)}</p>
       <p className="hint">{t("login.hint", lang)}</p>
-      <Seg label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Platform)}
-        opts={platformOpts(lang)} />
-      {mode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (
+      <PlatformSeg lang={lang} label={t("login.seg", lang)} value={mode} onPick={(v) => setMode(v as Platform)} />
+      {mode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (() => {
+        const f = buyerField(mode, lang);
+        return (
       <div className="jm-row">
-        <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname"
-          placeholder={t("login.nick", lang)} aria-label={t("login.nick", lang)} />
+        <input value={nick} onChange={(e) => setNick(e.target.value)}
+          type={f?.type} inputMode={f?.inputMode} autoComplete={f?.autoComplete}
+          placeholder={f?.placeholder || t("login.nick", lang)} aria-label={f?.label || t("login.nick", lang)} />
         <button type="submit" className="cta go" disabled={!nick.trim()}>OK</button>
       </div>
-      )}
+        );
+      })()}
       {err ? <p className="sw">{err}</p> : null}
     </form>
   );

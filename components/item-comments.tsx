@@ -5,9 +5,10 @@ import { LoginMenu } from "@/components/soft-login";
 import { ensureAuth } from "@/lib/fb";
 import {
   COMMENT_MAX, commentFail, commentWaitMs, deleteComment, listenComments,
-  postComment, type Comment, type CommentVia,
+  postComment, type Comment,
 } from "@/lib/comments";
 import { t, useLang } from "@/lib/lang";
+import { platformLabel } from "@/lib/platforms";
 import { notifyLine, notifyOwnerComment } from "@/lib/notify";
 import { getCraigslistName, getFacebookName, getJimotyName, getLineUid, getName, subscribeAuth } from "@/lib/shop";
 
@@ -32,13 +33,6 @@ export function writeCommentDraft(d: CommentDraft) {
 export function clearCommentDraft() {
   try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
 }
-
-const VIA_LBL: Record<CommentVia, [string, string]> = {
-  line: ["LINE", "LINE"],
-  jimoty: ["ジモティー", "Jimoty"],
-  facebook: ["Facebook", "Facebook"],
-  craigslist: ["Craigslist", "Craigslist"],
-};
 
 function currentSource() {
   const lineUid = (getLineUid() || "").trim();
@@ -173,11 +167,11 @@ export function ItemComments({ shop, itemId, isOwner, itemName = "" }: {
             <li key={c.id} className={c.seller ? "cmt-row seller" : "cmt-row"}>
               <div className="cmt-meta">
                 {c.seller ? <b>{c.name}</b> : <details className="cmt-name"><summary><b>{c.name}</b></summary>
-                  <p className="menu-pop pane hint">{c.via ? `${VIA_LBL[c.via][lang === "ja" ? 0 : 1]}: ${c.name} · ` : ""}{t(c.lineUid ? "cmt.lineYes" : "cmt.lineNo", lang)}</p></details>}
+                  <p className="menu-pop pane hint">{c.via ? `${platformLabel(c.via, lang)}: ${c.name} · ` : ""}{t(c.lineUid ? "cmt.lineYes" : "cmt.lineNo", lang)}</p></details>}
                 {c.seller ? <span className="cmt-tag">{t("cmt.seller", lang)}</span> : null}
                 {c.via && !c.seller ? (
-                  <span className={`cmt-via ${c.via}`} title={VIA_LBL[c.via][lang === "ja" ? 0 : 1]}>
-                    {VIA_LBL[c.via][lang === "ja" ? 0 : 1]}
+                  <span className={`cmt-via ${c.via}`} title={platformLabel(c.via, lang)}>
+                    {platformLabel(c.via, lang)}
                   </span>
                 ) : null}
                 <span>{when(c.at)}</span>
