@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as PtrEv } from "react";
 import { useRouter } from "next/navigation";
 import { DateField, Icon, IconBtn } from "@/components/icons";
-import { byPrice, hiddenHintKey, Listings, ListingTools, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems, type PhotoItem } from "@/components/photo-listing";
+import { byPrice, hiddenHintKey, Listings, ListingTools, PlatformSeg, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems, type PhotoItem } from "@/components/photo-listing";
 import { CalSync } from "@/components/cal-sync";
 import SquareCam from "@/components/square-cam";
 import { PhotoLightbox } from "@/components/photo-lightbox";
@@ -18,6 +18,7 @@ import { CLAIM_KEY } from "@/components/line-oauth";
 import { adminAct, calendarLink, claimShop, listenShop } from "@/lib/live";
 import { notifyLine } from "@/lib/notify";
 import { t, useLang } from "@/lib/lang";
+import { sellerField, platformLabel } from "@/lib/platforms";
 import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
@@ -33,6 +34,7 @@ import { planPromotion, waitersFromCancelled, type Waiter } from "@/lib/waitlist
 type Item = PhotoItem & { claimId?: string | null; note?: string; paused?: boolean; availableAfter?: string; jimoty?: boolean };
 type Claim = {
   id: string; code: string; day: string; slot?: string; contact?: string; contactMethod?: string;
+  buyerNote?: string;
   itemIds: string[]; status: string; spotName?: string; spotMapsUrl?: string;
   lineUid?: string;
   waiters?: Waiter[];
@@ -45,19 +47,7 @@ type AdminState = {
   items: Item[]; claims: Claim[];
 };
 type Props = { shop: string; name: string };
-type ContactMode = "craigslist" | "facebook" | "line" | "jimoty" | "phone" | "other";
-const CONTACT_OPTS: [ContactMode, string][] = [
-  ["craigslist", "Craigslist"], ["facebook", "Facebook"], ["line", "LINE"], ["jimoty", "ジモティー"], ["phone", "電話"], ["other", "その他"],
-];
-const methodJa = (m?: string) => CONTACT_OPTS.find(([k]) => k === m)?.[1] || m || "";
-const CONTACT_FIELD: Record<ContactMode, { span: string; ph: string; mode: "url" | "tel" | "text"; ac: string }> = {
-  craigslist: { span: "Craigslist名", ph: "表示名またはメール", mode: "text", ac: "nickname" },
-  line: { span: "LINE招待リンク", ph: "https://line.me/ti/p/…", mode: "url", ac: "off" },
-  phone: { span: "電話番号", ph: "080-0000-0000", mode: "tel", ac: "tel" },
-  facebook: { span: "Facebook Marketplace", ph: "投稿またはプロフィールURL", mode: "url", ac: "url" },
-  jimoty: { span: "ジモティープロフィール", ph: "https://jmty.jp/…", mode: "url", ac: "url" },
-  other: { span: "その他の連絡先", ph: "URLまたは連絡先", mode: "url", ac: "url" },
-};
+type ContactMode = "email" | "facebook" | "line" | "jimoty" | "phone" | "other";
 const itemLabel = (it?: Item | null) => it?.name?.trim() || "無題";
 const isRemote = (u: string) => /^https?:\/\//i.test(u);
 type PicStatus = "uploading" | "error";
@@ -173,10 +163,10 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [phone, setPhone] = useState("");
   const [craigslist, setCraigslist] = useState("");
   const [other, setOther] = useState("");
-  const [contactMode, setContactMode] = useState<ContactMode>("craigslist");
-  const contactByMode = { craigslist, facebook, line: lineInvite, jimoty, phone, other };
+  const [contactMode, setContactMode] = useState<ContactMode>("email");
+  const contactByMode = { email: craigslist, facebook, line: lineInvite, jimoty, phone, other };
   const setContactByMode = {
-    craigslist: setCraigslist, facebook: setFacebook, line: setLineInvite, jimoty: setJimoty, phone: setPhone, other: setOther,
+    email: setCraigslist, facebook: setFacebook, line: setLineInvite, jimoty: setJimoty, phone: setPhone, other: setOther,
   };
   const [slots, setSlots] = useState<string[]>([...PICKUP_SLOTS]);
   const [slotOpen, setSlotOpen] = useState(false);
@@ -236,8 +226,8 @@ export default function ShopAdminView({ shop, name }: Props) {
     const f = body.facebookUrl || "", cl = body.craigslist || "", o = body.otherUrl || "";
     setJimoty(j); setLineInvite(l); setPhone(p); setFacebook(f); setCraigslist(cl); setOther(o);
     setContactMode(
-      (cl.trim() && "craigslist") || (f.trim() && "facebook") || (l.trim() && "line")
-        || (p.trim() && "phone") || (o.trim() && "other") || "craigslist",
+      (cl.trim() && "email") || (f.trim() && "facebook") || (l.trim() && "line")
+        || (p.trim() && "phone") || (o.trim() && "other") || "email",
     );
     setSlots(shopSlots(body));
     setPickupTo(body.pickupTo || body.moveOut || "");
@@ -809,7 +799,7 @@ export default function ShopAdminView({ shop, name }: Props) {
 
   async function publish() {
     if (contactMode === "jimoty" || !contactByMode[contactMode].trim()) {
-      const msg = contactMode === "jimoty" ? t("login.jimotyNote", lang) : `${CONTACT_FIELD[contactMode].span}を入力してください`;
+      const msg = contactMode === "jimoty" ? t("login.jimotyNote", lang) : `${sellerField(contactMode, lang)?.label || "連絡先"}を入力してください`;
       setErr(msg); show(msg, "err"); return;
     }
     await persistProfile();
@@ -1066,17 +1056,22 @@ export default function ShopAdminView({ shop, name }: Props) {
               onChange={(e) => setBio(e.target.value)}
               onBlur={() => void persistProfile()}
               placeholder="動作確認・値引き・引越し・車・まとめ買い優先など" /></label>
-          <Seg label="買い手連絡" value={contactMode} onPick={(v) => setContactMode(v as ContactMode)}
-            opts={CONTACT_OPTS.filter(([k]) => k !== "phone")} />
-          {contactMode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (
-          <label className="float"><span>{CONTACT_FIELD[contactMode].span}</span>
+          <PlatformSeg lang={lang} label="買い手連絡" value={contactMode}
+            onPick={(v) => setContactMode(v as ContactMode)} />
+          {contactMode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (() => {
+            const f = sellerField(contactMode, lang);
+            return f ? (
+          <label className="float"><span>{f.label}</span>
             <input
+              type={f.type}
               value={contactByMode[contactMode]}
               onChange={(e) => setContactByMode[contactMode](e.target.value)}
               onBlur={() => void persistProfile()}
-              placeholder={CONTACT_FIELD[contactMode].ph}
-              inputMode={CONTACT_FIELD[contactMode].mode}
-              autoComplete={CONTACT_FIELD[contactMode].ac} /></label>)}
+              placeholder={f.placeholder}
+              inputMode={f.inputMode}
+              autoComplete={f.autoComplete} /></label>
+            ) : null;
+          })()}
         </section>
       )}
 
@@ -1340,7 +1335,8 @@ export default function ShopAdminView({ shop, name }: Props) {
               <>
             <p className="tl-when">{dayLbl(claimOpen.day)} {slotTime(claimOpen.slot) || "—"}{claimOpen.status === "picked_up" ? " · 引取済" : ""}</p>
             {claimWho(claimOpen) ? <p className="hint">{claimWho(claimOpen)}</p> : null}
-            {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: "var(--s2)" }}>{methodJa(claimOpen.contactMethod)}</div> : null}
+            {claimOpen.contactMethod ? <div className="text-sm text-muted" style={{ marginBottom: "var(--s2)" }}>{platformLabel(claimOpen.contactMethod, lang)}</div> : null}
+            {claimOpen.buyerNote ? <p className="hint" style={{ whiteSpace: "pre-wrap", marginBottom: "var(--s2)" }}>備考：{claimOpen.buyerNote}</p> : null}
             {claimOpen.spotName ? (
               <p className="hint" style={{ marginBottom: "var(--s2)" }}>
                 {claimOpen.spotMapsUrl

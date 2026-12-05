@@ -13,11 +13,14 @@ export type Item = {
   externalKey?: string;
 };
 export type PickupSpot = { id: string; name: string; mapsUrl: string };
-export type ContactMethod = "jimoty" | "line" | "phone" | "facebook" | "craigslist" | "other";
+export const BUYER_NOTE_MAX = 500;
+export type ContactMethod = "jimoty" | "line" | "phone" | "facebook" | "email" | "craigslist" | "other";
 
 export type Claim = {
   id: string; code: string; day: string; slot: string; itemIds: string[];
   contact?: string; contactMethod?: ContactMethod;
+  /** Optional buyer message to the seller (備考). */
+  buyerNote?: string;
   /** Snapshot at book — survives admin spot edits/deletes. */
   spotId?: string; spotName?: string; spotMapsUrl?: string;
   /** requested = pending; booked = 予約済; picked_up = 引取済 (sold). */
@@ -468,6 +471,7 @@ export function claimFields(c: Claim): Record<string, unknown> {
   return {
     code: c.code, day: c.day, slot: c.slot || null, itemIds: c.itemIds || [],
     contact: c.contact || null, contactMethod: c.contactMethod || null,
+    ...(c.buyerNote ? { buyerNote: c.buyerNote } : {}),
     status: c.status, createdAt: c.createdAt,
     waiters: c.waiters || [],
     ...(c.spotId ? { spotId: c.spotId, spotName: c.spotName || null, spotMapsUrl: c.spotMapsUrl || null } : {}),
@@ -505,6 +509,7 @@ export function storeFromDocs(
         };
         if (r.contact) c.contact = String(r.contact);
         if (r.contactMethod) c.contactMethod = r.contactMethod as Claim["contactMethod"];
+        if (r.buyerNote) c.buyerNote = String(r.buyerNote);
         if (r.spotId) c.spotId = String(r.spotId);
         if (r.spotName) c.spotName = String(r.spotName);
         if (r.spotMapsUrl) c.spotMapsUrl = String(r.spotMapsUrl);

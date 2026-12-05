@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { linePushText, shopOwnerLineUid } from "../lib/line";
-import { byClaimWhen, slotTaken, slotTime, slotsOverlap } from "../lib/store";
+import { canonPlatform, platformLabel, PLATFORMS } from "../lib/platforms";
+import { byClaimWhen, claimFields, slotTaken, slotTime, slotsOverlap } from "../lib/store";
+import type { Claim } from "../lib/store";
 
 test("custom times normalise and sort with the fixed slots", () => {
   assert.equal(slotTime("10:30"), "10:30");
@@ -46,4 +48,33 @@ test("owner request push names the buyer, items, time and admin URL", () => {
 test("shopOwnerLineUid is empty for an invalid shop id (no network)", async () => {
   assert.equal(await shopOwnerLineUid(""), "");
   assert.equal(await shopOwnerLineUid("not-a-shop"), "");
+});
+
+test("owner request push includes an optional 備考", () => {
+  const text = linePushText("request", {
+    buyer: "みるく", items: ["机"], day: "12/1", slot: "10:00", note: "インターホンが壊れています",
+  });
+  assert.match(text, /備考：インターホンが壊れています/);
+  const bare = linePushText("request", { buyer: "A", items: ["机"], day: "12/1", slot: "10:00" });
+  assert.doesNotMatch(bare, /備考/);
+});
+
+test("craigslist is an email alias; tabs are facebook, line, email, jimoty, other", () => {
+  assert.equal(canonPlatform("craigslist"), "email");
+  assert.equal(canonPlatform("email"), "email");
+  assert.deepEqual(PLATFORMS, ["facebook", "line", "email", "jimoty", "other"]);
+  assert.equal(platformLabel("craigslist", "ja"), "メール");
+  assert.equal(platformLabel("email", "en"), "Email");
+  assert.equal(platformLabel("other", "ja"), "その他");
+});
+
+test("claimFields persists a buyer note", () => {
+  const c: Claim = {
+    id: "c1", code: "ABCD", day: "2026-12-06", slot: "14:00", itemIds: ["i1"],
+    contact: "a@example.com", contactMethod: "email", buyerNote: "18時以降に",
+    status: "requested", createdAt: "2026-12-05T00:00:00Z",
+  };
+  assert.equal(claimFields(c).buyerNote, "18時以降に");
+  const empty = { ...c, buyerNote: undefined };
+  assert.equal("buyerNote" in claimFields(empty), false);
 });

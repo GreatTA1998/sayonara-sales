@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { t, useLang } from "@/lib/lang";
 import { byPrice, type PriceDir } from "@/lib/sale";
 import "./photo-layout.css";
+import { PLATFORMS, canonPlatform, platformOpts, type Platform } from "@/lib/platforms";
 
 export type PhotoItem = { id: string; name: string; price: number | null; note?: string; photos?: string[]; after?: string };
 export { byPrice, type PriceDir };
@@ -74,16 +75,26 @@ function DensIco({ dense }: { dense?: boolean }) {
   );
 }
 
-export function Seg({ label, opts, value, onPick }: {
+export function Seg({ label, opts, value, onPick, className }: {
   label: string; opts: [string, ReactNode, string?][]; value: string; onPick: (v: string) => void;
+  className?: string;
 }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className={["seg", className].filter(Boolean).join(" ")} role="group" aria-label={label}>
       {opts.map(([v, t, a]) => (
         <button key={v} type="button" className={value === v ? "on" : undefined}
           aria-pressed={value === v} aria-label={a} onClick={() => onPick(v)}>{t}</button>
       ))}
     </div>
+  );
+}
+
+export function PlatformSeg({ lang, label, value, onPick, order = PLATFORMS }: {
+  lang: string; label: string; value: string; onPick: (v: string) => void; order?: readonly Platform[];
+}) {
+  return (
+    <Seg className="platforms" label={label} value={canonPlatform(value) || value}
+      onPick={onPick} opts={platformOpts(lang, order)} />
   );
 }
 

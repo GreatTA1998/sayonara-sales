@@ -2,8 +2,10 @@
 const JIMOTY_KEY = "ss-jimoty-name";
 const LINE_KEY = "ss-line-name";
 const FB_KEY = "ss-facebook-name";
+/** Also used for the メール soft-login (legacy key; no migration). */
 const CL_KEY = "ss-craigslist-name";
-const NAME_KEYS = [JIMOTY_KEY, LINE_KEY, FB_KEY, CL_KEY] as const;
+const OTHER_KEY = "ss-other-name";
+const NAME_KEYS = [JIMOTY_KEY, LINE_KEY, FB_KEY, CL_KEY, OTHER_KEY] as const;
 const ID_KEY = "ss-shop-id";
 const MAP_KEY = "ss-shop-map";
 const UID_KEY = "ss-line-uid";
@@ -43,35 +45,39 @@ let ready = false;
 const hydrate = () => {
   if (ready || typeof window === "undefined") return;
   ready = true;
-  let j = stored(JIMOTY_KEY), l = stored(LINE_KEY), f = stored(FB_KEY), c = stored(CL_KEY), id = stored(ID_KEY);
+  let j = stored(JIMOTY_KEY), l = stored(LINE_KEY), f = stored(FB_KEY), c = stored(CL_KEY), o = stored(OTHER_KEY), id = stored(ID_KEY);
   const map = readMap();
-  if (!j && !l && !f && !c && isShop(id)) {
+  if (!j && !l && !f && !c && !o && isShop(id)) {
     j = id === ELTON_ID ? ELTON_LABEL : (Object.entries(map).find(([, v]) => v === id)?.[0] || "");
     if (j) localStorage.setItem(JIMOTY_KEY, j);
   }
-  const name = j || l || f || c;
+  const name = j || l || f || c || o;
   if (name && !isShop(id)) {
-    id = knownId(j) || knownId(l) || knownId(f) || knownId(c)
-      || (j && map[norm(j)]) || (l && map[norm(l)]) || (f && map[norm(f)]) || (c && map[norm(c)]) || "";
+    id = knownId(j) || knownId(l) || knownId(f) || knownId(c) || knownId(o)
+      || (j && map[norm(j)]) || (l && map[norm(l)]) || (f && map[norm(f)]) || (c && map[norm(c)]) || (o && map[norm(o)]) || "";
   }
   if (!name || !isShop(id)) return;
-  for (const n of [j, l, f, c]) if (n) map[norm(n)] = id;
+  for (const n of [j, l, f, c, o]) if (n) map[norm(n)] = id;
   localStorage.setItem(MAP_KEY, JSON.stringify(map));
   localStorage.setItem(ID_KEY, id);
 };
 
 const stored = (k: string) => (localStorage.getItem(k) || "").trim();
-/** Display identity: Jimoty → LINE → Facebook → Craigslist. */
+/** Display identity: Jimoty → LINE → Facebook → email (legacy Craigslist key) → その他. */
 export const getName = () =>
-  typeof window === "undefined" ? "" : (hydrate(), stored(JIMOTY_KEY) || stored(LINE_KEY) || stored(FB_KEY) || stored(CL_KEY));
+  typeof window === "undefined" ? "" : (hydrate(), stored(JIMOTY_KEY) || stored(LINE_KEY) || stored(FB_KEY) || stored(CL_KEY) || stored(OTHER_KEY));
 export const getJimotyName = () =>
   typeof window === "undefined" ? "" : (hydrate(), stored(JIMOTY_KEY));
 export const getLineName = () =>
   typeof window === "undefined" ? "" : (hydrate(), stored(LINE_KEY));
 export const getFacebookName = () =>
   typeof window === "undefined" ? "" : (hydrate(), stored(FB_KEY));
-export const getCraigslistName = () =>
+export const getEmailName = () =>
   typeof window === "undefined" ? "" : (hydrate(), stored(CL_KEY));
+/** @deprecated alias of getEmailName (legacy localStorage key). */
+export const getCraigslistName = getEmailName;
+export const getOtherName = () =>
+  typeof window === "undefined" ? "" : (hydrate(), stored(OTHER_KEY));
 export const getId = () =>
   typeof window === "undefined" ? "" : (hydrate(), stored(ID_KEY));
 export const adminPath = (id: string) => `/s/${id}/admin`;
@@ -104,16 +110,19 @@ const uidBoundTo = (id: string) => {
   return u;
 };
 
+export type SoftName = "jimoty" | "line" | "facebook" | "email" | "other";
+
 /** Soft login: platform nickname(s) → one account. Empty all clears soft names.
  *  null = account is LINE-secured; soft bypass denied (use OAuth). */
-export const softLogin = (jimoty: string, line: string, facebook = "", craigslist = ""): string | null => {
+export const softLogin = (names: Partial<Record<SoftName, string>>): string | null => {
   if (typeof window === "undefined") return "";
-  const j = jimoty.trim(), l = line.trim(), f = facebook.trim(), c = craigslist.trim();
-  if (!j && !l && !f && !c) { clearNames(); notifyAuth(); return getId(); }
+  const j = (names.jimoty || "").trim(), l = (names.line || "").trim(), f = (names.facebook || "").trim();
+  const e = (names.email || "").trim(), o = (names.other || "").trim();
+  if (!j && !l && !f && !e && !o) { clearNames(); notifyAuth(); return getId(); }
   const map = readMap();
   const cur = getId();
-  let id = knownId(j) || knownId(l) || knownId(f) || knownId(c)
-    || (j && map[norm(j)]) || (l && map[norm(l)]) || (f && map[norm(f)]) || (c && map[norm(c)]) || "";
+  let id = knownId(j) || knownId(l) || knownId(f) || knownId(e) || knownId(o)
+    || (j && map[norm(j)]) || (l && map[norm(l)]) || (f && map[norm(f)]) || (e && map[norm(e)]) || (o && map[norm(o)]) || "";
   if (!isShop(id) && isShop(cur)) id = cur;
   if (isShop(id)) {
     const bound = uidBoundTo(id);
@@ -122,9 +131,10 @@ export const softLogin = (jimoty: string, line: string, facebook = "", craigslis
   if (j) localStorage.setItem(JIMOTY_KEY, j);
   if (l) localStorage.setItem(LINE_KEY, l);
   if (f) localStorage.setItem(FB_KEY, f);
-  if (c) localStorage.setItem(CL_KEY, c);
+  if (e) localStorage.setItem(CL_KEY, e);
+  if (o) localStorage.setItem(OTHER_KEY, o);
   if (isShop(id)) {
-    for (const n of [j, l, f, c]) if (n) map[norm(n)] = id;
+    for (const n of [j, l, f, e, o]) if (n) map[norm(n)] = id;
     localStorage.setItem(MAP_KEY, JSON.stringify(map));
     localStorage.setItem(ID_KEY, id);
   }
@@ -132,9 +142,11 @@ export const softLogin = (jimoty: string, line: string, facebook = "", craigslis
   return id;
 };
 
-/** Single-name soft bind (checkout / legacy). */
-export const openShop = (n: string, kind: "jimoty" | "line" | "facebook" | "craigslist" = "line") =>
-  softLogin(kind === "jimoty" ? n : "", kind === "line" ? n : "", kind === "facebook" ? n : "", kind === "craigslist" ? n : "") ?? "";
+/** Single-name soft bind (checkout / legacy). craigslist aliases email. */
+export const openShop = (n: string, kind: SoftName | "craigslist" = "line") => {
+  const k: SoftName = kind === "craigslist" ? "email" : kind;
+  return softLogin({ [k]: n }) ?? "";
+};
 
 /** Hard LINE OAuth uid (empty = soft-only / logged out). */
 export const getLineUid = () =>

@@ -256,7 +256,7 @@ export type LinePushKind = "confirm" | "decline" | "reschedule" | "waitlist" | "
 /** JP OA templates. Soft-fail callers treat skipped as ok. */
 export function linePushText(
   kind: LinePushKind,
-  p: { day?: string; slot?: string; code?: string; reason?: string; buyer?: string; items?: string[]; url?: string } = {},
+  p: { day?: string; slot?: string; code?: string; reason?: string; buyer?: string; items?: string[]; url?: string; note?: string } = {},
 ) {
   // Legacy "10:00–10:15" and custom "10:30" both read as a single HH:mm.
   const hhmm = (p.slot || "").match(/^(\d{1,2}):(\d{2})/);
@@ -268,7 +268,8 @@ export function linePushText(
     const goods = !items.length ? "" : items.length === 1 ? items[0]! : `${items[0]} ほか${items.length - 1}点`;
     const who = goods ? `${buyer} · ${goods}` : buyer;
     const url = (p.url || "").trim();
-    return ["【サヨナラセール】新しい引き取り依頼", who, when, url].filter(Boolean).join("\n");
+    const note = (p.note || "").trim().replace(/\s+/g, " ").slice(0, 200);
+    return ["【サヨナラセール】新しい引き取り依頼", who, when, note && `備考：${note}`, url].filter(Boolean).join("\n");
   }
   if (kind === "confirm") {
     return `【サヨナラセール】受取が確定しました。\n${when}${p.code ? `\n受付コード ${p.code}` : ""}`.trim();

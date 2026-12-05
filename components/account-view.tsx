@@ -6,9 +6,10 @@ import { LoginMenu } from "@/components/soft-login";
 import { Snack, useSnack } from "@/components/snack";
 import { dayLbl } from "@/lib/days";
 import { getSavedLang, langLabel, offerLang, setLang, t, useLang } from "@/lib/lang";
+import { platformLabel } from "@/lib/platforms";
 import { buyerClaimAct, fetchBuyHistory, loadBuyerPickup } from "@/lib/live";
 import {
-  getCraigslistName, getFacebookName, getJimotyName, getLineName, getLineUid, getName, listBuys, logout, subscribeAuth,
+  getCraigslistName, getFacebookName, getJimotyName, getLineName, getOtherName, getLineUid, getName, listBuys, logout, subscribeAuth,
   type BuyRow,
 } from "@/lib/shop";
 import { slotTaken, slotTime } from "@/lib/store";
@@ -33,7 +34,8 @@ export function AccountView({
   const jimoty = useSyncExternalStore(subscribeAuth, getJimotyName, () => "");
   const line = useSyncExternalStore(subscribeAuth, getLineName, () => "");
   const facebook = useSyncExternalStore(subscribeAuth, getFacebookName, () => "");
-  const craigslist = useSyncExternalStore(subscribeAuth, getCraigslistName, () => "");
+  const email = useSyncExternalStore(subscribeAuth, getCraigslistName, () => "");
+  const other = useSyncExternalStore(subscribeAuth, getOtherName, () => "");
   const lang = useLang();
   const [buys, setBuys] = useState<BuyRow[] | null>(null);
   const [openKey, setOpenKey] = useState("");
@@ -56,7 +58,7 @@ export function AccountView({
     sync();
     const unsub = subscribeAuth(sync);
     return () => { dead = true; unsub(); };
-  }, [name, hard, jimoty, line, facebook, craigslist]);
+  }, [name, hard, jimoty, line, facebook, email, other]);
 
   const open = (buys || []).find((b) => rowKey(b) === openKey) || null;
 
@@ -114,10 +116,11 @@ export function AccountView({
             <>
               <p className="hint">{t("me.lineSecure", lang)}</p>
               <dl className="id-view">
-                <div><dt>{t("me.lineName", lang)}</dt><dd>{line || name || "—"}</dd></div>
-                <div><dt>{t("me.jimotyName", lang)}</dt><dd>{jimoty || "—"}</dd></div>
-                <div><dt>{t("me.facebookName", lang)}</dt><dd>{facebook || "—"}</dd></div>
-                <div><dt>{t("me.craigslistName", lang)}</dt><dd>{craigslist || "—"}</dd></div>
+                <div><dt>{platformLabel("line", lang)}</dt><dd>{line || name || "—"}</dd></div>
+                <div><dt>{platformLabel("jimoty", lang)}</dt><dd>{jimoty || "—"}</dd></div>
+                <div><dt>{platformLabel("facebook", lang)}</dt><dd>{facebook || "—"}</dd></div>
+                <div><dt>{platformLabel("email", lang)}</dt><dd>{email || "—"}</dd></div>
+                <div><dt>{platformLabel("other", lang)}</dt><dd>{other || "—"}</dd></div>
               </dl>
             </>
           ) : (
