@@ -965,10 +965,41 @@ export default function ShopAdminView({ shop, name }: Props) {
           <span aria-hidden="true">区</span>
         </label>
         <span className="spacer" aria-hidden="true" />
-        {pub === "on" && <button type="button" className="share" onClick={() => copyText(`${SITE_URL}/s/${shop}`)}>URLコピー</button>}
+        {pub === "on" && <button type="button" className="share" aria-label="URLコピー" onClick={() => copyText(`${SITE_URL}/s/${shop}`)}>
+          <span className="bar-full">URLコピー</span>
+          <span className="bar-short">URL</span>
+        </button>}
+        {!empty && (
+          <>
+            <details className="tips" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setTipsCopied(false); }}>
+              <summary className="share" aria-label={t("tips.title", lang)}>
+                <span className="bar-full">{t("tips.title", lang)}</span>
+                <span className="bar-short">{t("tips.titleShort", lang)}</span>
+              </summary>
+              <div className="menu-pop tips-pop">
+                <ul>
+                  <li>
+                    <span>{t("tips.ai", lang)}{" "}
+                      <button type="button" className="tips-copy"
+                        onClick={() => { copyText(musePrompt(shop, bio, items)); setTipsCopied(true); }}>
+                        {tipsCopied ? t("tips.copied", lang) : t("tips.copy", lang)}
+                      </button>
+                    </span>
+                  </li>
+                  <li>{t("tips.large", lang)}</li>
+                  <li>{t("tips.spec", lang)}</li>
+                </ul>
+              </div>
+            </details>
+            <button type="button" className="share" disabled={!data} onClick={openPoster} aria-label={t("tips.poster", lang)}>
+              <span className="bar-full">{t("tips.poster", lang)}</span>
+              <span className="bar-short">{t("tips.posterShort", lang)}</span>
+            </button>
+          </>
+        )}
         <button type="button" className="req"
           onClick={pub === "on" ? () => router.push(`/s/${shop}`) : publish}>
-          {pub === "on" ? "店舗を見る" : "公開する"}
+          {pub === "on" ? <><span className="bar-full">店舗を見る</span><span className="bar-short">店舗</span></> : "公開する"}
         </button>
       </header>
 
@@ -1041,32 +1072,6 @@ export default function ShopAdminView({ shop, name }: Props) {
             opts={[["one", "取り込む"], ["manual", "最初から出品"]]} />
         </div>
       )}
-      {forms && (
-        <section className="prof-block">
-          <label className="float"><span>ショップメモ</span>
-            <textarea className="grow" value={bio} rows={1}
-              onChange={(e) => setBio(e.target.value)}
-              onBlur={() => void persistProfile()}
-              placeholder="動作確認・値引き・引越し・車・まとめ買い優先など" /></label>
-          <PlatformSeg lang={lang} label="買い手連絡" value={contactMode}
-            onPick={(v) => setContactMode(v as ContactMode)} />
-          {contactMode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (() => {
-            const f = sellerField(contactMode, lang);
-            return f ? (
-          <label className="float"><span>{f.label}</span>
-            <input
-              type={f.type}
-              value={contactByMode[contactMode]}
-              onChange={(e) => setContactByMode[contactMode](e.target.value)}
-              onBlur={() => void persistProfile()}
-              placeholder={f.placeholder}
-              inputMode={f.inputMode}
-              autoComplete={f.autoComplete} /></label>
-            ) : null;
-          })()}
-        </section>
-      )}
-
       {empty && setup === "one" && (
         <div className="jm-hero">
           <div className="field"><span>取り込む</span>
@@ -1184,62 +1189,6 @@ export default function ShopAdminView({ shop, name }: Props) {
         </div>
       )}
 
-      {!empty && (
-        <div className="hint jm-muse">
-          <details className="tips" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setTipsCopied(false); }}>
-            <summary className="share">{t("tips.title", lang)}</summary>
-            <div className="menu-pop tips-pop">
-              <ul>
-                <li>
-                  <span>{t("tips.ai", lang)}{" "}
-                    <button type="button" className="tips-copy"
-                      onClick={() => { copyText(musePrompt(shop, bio, items)); setTipsCopied(true); }}>
-                      {tipsCopied ? t("tips.copied", lang) : t("tips.copy", lang)}
-                    </button>
-                  </span>
-                </li>
-                <li>{t("tips.large", lang)}</li>
-                <li>{t("tips.spec", lang)}</li>
-              </ul>
-            </div>
-          </details>
-          <button type="button" className="share" disabled={!data} onClick={openPoster}>
-            {t("tips.poster", lang)}
-          </button>
-          <span className="save-more">
-            <IconBtn name="more" label="その他" size={20}
-              onClick={() => { setJmMore((v) => !v); setWipeTyped(null); }} />
-            {jmMore && (
-              <div className={`menu-pop${wipeTyped != null ? " pane" : ""}`}>
-                {wipeTyped == null ? (
-                  <button type="button" className="danger" disabled={jmWipeBusy || !data}
-                    onClick={() => {
-                      if (!(items.some((i) => i.jimoty) || items.length)) {
-                        show("削除する出品がありません", "err"); setJmMore(false); return;
-                      }
-                      setWipeTyped("");
-                    }}>
-                    取り込んだ出品を削除
-                  </button>
-                ) : (
-                  <>
-                    <p className="hint">{items.filter((i) => i.jimoty).length
-                      ? `取り込み分 ${items.filter((i) => i.jimoty).length}件（手入力は残る）。OK と入力`
-                      : `全出品 ${items.length}件。OK と入力`}</p>
-                    <input value={wipeTyped} placeholder="OK" aria-label="OK と入力" autoFocus
-                      onChange={(e) => setWipeTyped(e.target.value)} />
-                    <button type="button" className="danger"
-                      disabled={wipeTyped !== "OK" || jmWipeBusy}
-                      onClick={() => { void wipeJimotyImport(); setJmMore(false); setWipeTyped(null); }}>
-                      {jmWipeBusy ? "削除中…" : "削除する"}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </span>
-        </div>
-      )}
       <SquareCam open={camOpen}
         sharp={!!camItemId}
         existing={camItemId ? pics : undefined}
@@ -1249,9 +1198,43 @@ export default function ShopAdminView({ shop, name }: Props) {
 
       {!empty && (
         <>
-          <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
-            showSold={showSold} onShowSold={setShowSold}
-            showReserved={showReserved} onShowReserved={setShowReserved} />
+          <div className="admin-tools">
+            <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
+              showSold={showSold} onShowSold={setShowSold}
+              showReserved={showReserved} onShowReserved={setShowReserved} />
+            <span className="save-more">
+              <IconBtn name="more" label="その他" size={20}
+                onClick={() => { setJmMore((v) => !v); setWipeTyped(null); }} />
+              {jmMore && (
+                <div className={`menu-pop${wipeTyped != null ? " pane" : ""}`}>
+                  {wipeTyped == null ? (
+                    <button type="button" className="danger" disabled={jmWipeBusy || !data}
+                      onClick={() => {
+                        if (!(items.some((i) => i.jimoty) || items.length)) {
+                          show("削除する出品がありません", "err"); setJmMore(false); return;
+                        }
+                        setWipeTyped("");
+                      }}>
+                      取り込んだ出品を削除
+                    </button>
+                  ) : (
+                    <>
+                      <p className="hint">{items.filter((i) => i.jimoty).length
+                        ? `取り込み分 ${items.filter((i) => i.jimoty).length}件（手入力は残る）。OK と入力`
+                        : `全出品 ${items.length}件。OK と入力`}</p>
+                      <input value={wipeTyped} placeholder="OK" aria-label="OK と入力" autoFocus
+                        onChange={(e) => setWipeTyped(e.target.value)} />
+                      <button type="button" className="danger"
+                        disabled={wipeTyped !== "OK" || jmWipeBusy}
+                        onClick={() => { void wipeJimotyImport(); setJmMore(false); setWipeTyped(null); }}>
+                        {jmWipeBusy ? "削除中…" : "削除する"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </span>
+          </div>
           {hiddenHint && (
             <p className="list-hidden-hint">{t(hiddenHint, lang)}</p>
           )}
@@ -1262,6 +1245,32 @@ export default function ShopAdminView({ shop, name }: Props) {
               return `${deleting === it.id || it.paused ? "dim" : ""}${f?.sold ? " sold" : f?.taken ? " booked" : ""}`.trim();
             }} />
         </>
+      )}
+
+      {forms && (
+        <section className="prof-block">
+          <label className="float"><span>ショップメモ</span>
+            <textarea className="grow" value={bio} rows={1}
+              onChange={(e) => setBio(e.target.value)}
+              onBlur={() => void persistProfile()}
+              placeholder="動作確認・値引き・引越し・車・まとめ買い優先など" /></label>
+          <PlatformSeg lang={lang} label="買い手連絡" value={contactMode}
+            onPick={(v) => setContactMode(v as ContactMode)} />
+          {contactMode === "jimoty" ? <p className="hint">{t("login.jimotyNote", lang)}</p> : (() => {
+            const f = sellerField(contactMode, lang);
+            return f ? (
+          <label className="float"><span>{f.label}</span>
+            <input
+              type={f.type}
+              value={contactByMode[contactMode]}
+              onChange={(e) => setContactByMode[contactMode](e.target.value)}
+              onBlur={() => void persistProfile()}
+              placeholder={f.placeholder}
+              inputMode={f.inputMode}
+              autoComplete={f.autoComplete} /></label>
+            ) : null;
+          })()}
+        </section>
       )}
 
       {forms && (
