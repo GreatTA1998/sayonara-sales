@@ -72,6 +72,8 @@ const S: Record<string, [string, string]> = {
   "tips.copy": ["プロンプトをコピー", "Copy prompt"],
   "tips.copied": ["コピーしました", "Copied"],
   "tips.poster": ["ポスターを作る", "Make poster"],
+  "tips.titleShort": ["コツ", "Tips"],
+  "tips.posterShort": ["ポスター", "Poster"],
   "poster.prices": ["価格を表示", "Show price"],
   "poster.save": ["保存", "Save"],
   "poster.print": ["セブン‐イレブンの「かんたんnetprint」アプリなどで、コンビニ印刷できます。", "You can print it at a convenience store, e.g. with 7-Eleven's netprint app."],
