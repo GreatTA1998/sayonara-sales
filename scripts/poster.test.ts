@@ -20,6 +20,12 @@ assert.equal(posterModel("u", "", [{ id: "z", name: "  ", price: 1, photos: ["p"
 assert.equal(posterPrice(0), "無料");
 assert.equal(posterPrice(1500), "¥1,500");
 assert.equal(posterPrice(null), "要相談");
+assert.equal(posterPrice(-500), "+¥500");
+
+// Highest price first; 要相談 sorts below any number, including negatives
+const ranked = posterModel("u", "", [it("n", -500), { id: "u", name: "未定", price: null, photos: ["pu"] }, it("z", 3000)], "2026-12-04");
+assert.deepEqual(ranked.shown.map((x) => x.photo), ["pz", "pn", "pu"]);
+assert.deepEqual(ranked.shown.map((x) => x.price), ["¥3,000", "+¥500", "要相談"]);
 assert.equal(posterDate("2026-01-05"), "1/5");
 assert.equal(posterDate("nope"), "");
 
