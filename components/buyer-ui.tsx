@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { byPrice, hiddenHintKey, Listings, ListingTools, money, PlatformSeg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
+import { Money } from "@/components/money";
+import { money } from "@/lib/money";
+import { byPrice, hiddenHintKey, Listings, ListingTools, PlatformSeg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems } from "@/components/photo-listing";
 import { ItemComments } from "@/components/item-comments";
 import { ShopBell } from "@/components/shop-bell";
 import { CartCountIcon } from "@/components/cart-ico";
@@ -350,7 +352,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
     return (
       <main className="wrap">
         <h1>ありがとう。依頼を受けました</h1>
-        <p className="hint">{dayLbl(receipt.day)} {slotTime(receipt.slot) || receipt.slot} · {money(receipt.total ?? 0)}。選んだ連絡方法で、だいたい2日以内に返事します。履歴は下の名前から。</p>
+        <p className="hint">{dayLbl(receipt.day)} {slotTime(receipt.slot) || receipt.slot} · <Money of={receipt.total ?? 0} />。選んだ連絡方法で、だいたい2日以内に返事します。履歴は下の名前から。</p>
         <button type="button" className="dark" onClick={() => setReceipt(null)}>一覧に戻る</button>
       </main>
     );
@@ -429,7 +431,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
             <div className="sheet-body">
             {openPics.length > 0 && <div className="pics">{openPics.map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" onClick={() => setViewPic(src)} />)}</div>}
             <div className="dr-side">
-              <div className="sp">{money(open.price)}</div>
+              <div className="sp"><Money of={open.price} /></div>
               <h2>{open.name}</h2>
               {open.note ? <p className="sn">{open.note}</p> : null}
               {open.availableAfter && open.availableAfter > tokyoYmd() ? (
@@ -521,14 +523,14 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
               <p className="hint">一部の品は{dayLbl(after)}以降に受け取れます</p>
             ) : null}
             {!days.length ? <p className="sw">予約できる日がありません。</p> : null}
-            <p className="total">現金合計 {money(cartTotal(pickedItems, itemOff))}</p>
+            <p className="total">現金合計 <Money of={cartTotal(pickedItems, itemOff)} /></p>
             {cartOff > 0 ? (
               <p className="hint">まとめ買い −{money(cartOff)}（2点目から1点¥{itemOff.toLocaleString("ja-JP")}×{pickedItems.length - 1}）</p>
             ) : null}
             <ul className="claim-items">{pickedItems.map((i) => (
-              <li key={i.id}><span>{i.name?.trim() || "無題"}</span><span>{money(i.price)}</span></li>
+              <li key={i.id}><span>{i.name?.trim() || "無題"}</span><span><Money of={i.price} /></span></li>
             )).concat(waitItems.map((i) => (
-              <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span>{money(i.price)}</span></li>
+              <li key={i.id}><span>{i.name?.trim() || "無題"} · キャンセル待ち</span><span><Money of={i.price} /></span></li>
             )))}</ul>
             <div className="field contact"><span>連絡方法</span>
               <PlatformSeg lang={lang} label="連絡方法" value={method || ""}

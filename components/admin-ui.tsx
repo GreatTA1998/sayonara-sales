@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as PtrEv } from "react";
 import { useRouter } from "next/navigation";
 import { DateField, Icon, IconBtn } from "@/components/icons";
+import { Money } from "@/components/money";
+import { isPriceDraft, money } from "@/lib/money";
 import { byPrice, hiddenHintKey, Listings, ListingTools, PlatformSeg, Seg, useDense, usePriceDir, useShowReserved, useShowSold, visibleItems, type PhotoItem } from "@/components/photo-listing";
 import { CalSync } from "@/components/cal-sync";
 import SquareCam from "@/components/square-cam";
@@ -23,7 +25,7 @@ import {
   adoptShop, forgetShop, getLineUid, getName, openShop, subscribeAuth,
 } from "@/lib/shop";
 import {
-  ELTON_SHOP, cartTotal, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
+  ELTON_SHOP, cartTotal, claimRowThumbs, claimSoon, groupClaimsByDay, itemFlags, pickupDays, priceOf, shopItemOff, shopPublished, shopSlots, slotTime, slotsOverlap, uid,
   wardAddress as kuFull, wardStem as kuStem,
   type Store,
 } from "@/lib/store";
@@ -87,7 +89,7 @@ function ClaimRow({ c, items, onOpen }: { c: Claim; items: Item[]; onOpen: (id: 
 function musePrompt(shop: string, bio: string, items: { name?: string; price?: number | null }[]) {
   const invite = `${SITE_URL}/s/${shop}`;
   const list = items.slice(0, 40).map((it) =>
-    `- ${(it.name || "").trim() || "無題"}${it.price != null ? ` ¥${Number(it.price).toLocaleString("ja-JP")}` : ""}`).join("\n");
+    `- ${(it.name || "").trim() || "無題"}${it.price != null ? ` ${money(it.price)}` : ""}`).join("\n");
   const memo = bio.trim()
     ? `${bio.trim()}\n\nまとめて予約・受け渡し → ${invite}`
     : `まとめて予約・受け渡しは Sayonara → ${invite}`;
@@ -430,7 +432,7 @@ export default function ShopAdminView({ shop, name }: Props) {
     const draft = editDraftRef.current;
     const saved = editSavedRef.current;
     if (!id || !saved || saved.id !== id) return;
-    const price = draft.price === "" ? null : Number(draft.price);
+    const price = priceOf(draft.price);
     const note = draft.note.trim();
     const after = draft.after.trim();
     const payload: Record<string, unknown> = { action: "edit", id };
@@ -1117,7 +1119,7 @@ export default function ShopAdminView({ shop, name }: Props) {
                 {jmPrev.samples.map((s) => (
                   <li key={s.url || s.name}>
                     {s.photo ? <img src={s.photo} alt="" /> : <span className="jm-ph" aria-hidden="true" />}
-                    <span>{s.name}{s.price ? ` · ¥${s.price.toLocaleString("ja-JP")}` : ""}</span>
+                    <span>{s.name}{s.price != null ? <> · <Money of={s.price} /></> : ""}</span>
                   </li>
                 ))}
               </ul>
@@ -1357,12 +1359,12 @@ export default function ShopAdminView({ shop, name }: Props) {
                       onChange={() => toggleKeep(it.id)} />
                     <span>{itemLabel(it)}</span>
                   </label>
-                  {it.price != null ? <span className="text-sm text-muted">¥{it.price.toLocaleString("ja-JP")}</span> : null}
+                  {it.price != null ? <span className="text-sm text-muted"><Money of={it.price} /></span> : null}
                 </li>
               ))}
             </ul>
             {claimList.some((it) => it.price != null) ? (
-              <p className="claim-total">合計 ¥{cartTotal(claimList, shopItemOff(data || {})).toLocaleString("ja-JP")}</p>
+              <p className="claim-total">合計 <Money of={cartTotal(claimList, shopItemOff(data || {}))} /></p>
             ) : null}
               </>
             )}
@@ -1469,8 +1471,9 @@ export default function ShopAdminView({ shop, name }: Props) {
                 <input value={editName} disabled={busyOpen}
                   onChange={(e) => patchEdit("name", e.target.value)} /></label>
               <label className="float price"><span>価格</span>
-                <input type="number" min={0} inputMode="numeric" value={editPrice} disabled={busyOpen}
-                  onChange={(e) => patchEdit("price", e.target.value)} /></label>
+                <input type="text" inputMode="text" pattern="-?[0-9]*" autoComplete="off"
+                  value={editPrice} disabled={busyOpen}
+                  onChange={(e) => { if (isPriceDraft(e.target.value)) patchEdit("price", e.target.value); }} /></label>
             </div>
             <label className="float">
               <span>メモ</span>

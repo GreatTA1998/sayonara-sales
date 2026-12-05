@@ -1,3 +1,4 @@
+import { PAY_COLOR } from "./money";
 import { jpegPdf, type PosterModel } from "./poster";
 
 /** A4 at 300dpi. All sizes below are in mm / pt so the layout reads like the printed page. */
@@ -73,7 +74,7 @@ export async function makePosterPdf(m: PosterModel): Promise<Blob> {
     c.font = `700 ${pt(26)}px ${FONT}`;
     const pw = c.measureText(s.price).width + mm(6), phh = pt(26) * 1.5;
     c.fillStyle = "#fff"; c.fillRect(x, top + ph - phh, pw, phh);
-    text(s.price, x + mm(3), top + ph - phh / 2 + pt(26) * 0.36, 26);
+    text(s.price, x + mm(3), top + ph - phh / 2 + pt(26) * 0.36, 26, s.price.startsWith("+") ? PAY_COLOR : INK);
     c.font = `700 ${pt(21)}px ${FONT}`;
     wrap(c, s.name, cellW, 2).forEach((l, n) => text(l, x, top + ph + pt(21) * 1.15 + n * pt(21) * 1.2 + mm(1.5), 21));
   });

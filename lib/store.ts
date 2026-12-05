@@ -72,10 +72,12 @@ export const ITEM_WRITE_KEYS = [
 
 export const PICKUP_SPOT_KEYS = ["id", "name", "mapsUrl"] as const;
 
-/** Missing/blank → null (unset → 要相談). Explicit 0 stays ¥0. */
+/** Missing/blank/NaN → null (unset → 要相談). Explicit 0 stays ¥0. Negatives stay negative. */
 export function priceOf(v: unknown): number | null {
-  if (v === "" || v == null || Number.isNaN(Number(v))) return null;
-  return Math.max(0, Number(v));
+  if (v === "" || v == null) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return n;
 }
 
 export const wardStem = (v: string) => v.replace(/区$/, "");
@@ -225,9 +227,9 @@ export const cartItems = <T extends { id: string; taken?: boolean }>(items: T[],
   items.filter((i) => picked.has(i.id) && !i.taken);
 
 export const cartDiscount = (n: number, off: number) => (off > 0 && n > 1 ? off * (n - 1) : 0);
-/** Payable yen after まとめ買い discount. Never below 0. */
+/** Net yen after まとめ買い discount. Negative means the seller pays the buyer. */
 export const cartTotal = (items: { price?: number | null }[], off: number) =>
-  Math.max(0, items.reduce((n, i) => n + (i.price ?? 0), 0) - cartDiscount(items.length, off));
+  items.reduce((n, i) => n + (i.price ?? 0), 0) - cartDiscount(items.length, off);
 /** Soft encourage when discount is on. */
 export function cartRule(off: number): string | null {
   return off > 0 ? `まとめ買い：2点目から1点¥${off.toLocaleString("ja-JP")}引き` : null;

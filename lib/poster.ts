@@ -1,4 +1,5 @@
 /** Neighbor poster: pure data + PDF wrapper. Drawing lives in poster-draw.ts (client canvas). */
+import { money } from "./money";
 
 export type PosterIn = {
   id: string; name: string; price: number | null; photos?: string[];
@@ -15,7 +16,7 @@ export type PosterModel = {
 
 export const POSTER_PHOTOS = 4;
 
-export const posterPrice = (p: number | null) => (p == null ? "要相談" : p === 0 ? "無料" : `¥${p.toLocaleString("ja-JP")}`);
+export const posterPrice = (p: number | null) => (p === 0 ? "無料" : money(p));
 
 export function posterDate(ymd?: string) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(ymd || "");
@@ -26,7 +27,7 @@ export function posterDate(ymd?: string) {
 export function posterModel(url: string, until: string | undefined, items: PosterIn[], today: string): PosterModel {
   const open = items.filter((i) => !i.paused && !i.taken && !i.sold && !(i.availableAfter && i.availableAfter > today));
   const top = open.filter((i) => i.photos?.[0])
-    .sort((a, b) => (b.price ?? -1) - (a.price ?? -1) || (a.id < b.id ? -1 : 1))
+    .sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity) || (a.id < b.id ? -1 : 1))
     .slice(0, POSTER_PHOTOS);
   return {
     url, until: posterDate(until), more: open.length - top.length,

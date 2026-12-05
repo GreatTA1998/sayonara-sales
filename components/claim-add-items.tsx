@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import { useSheetVisualViewport } from "@/components/snack";
 import { dayLbl } from "@/lib/days";
+import { Money } from "@/components/money";
+import { isPriceDraft } from "@/lib/money";
 import {
   claimAddBlock, claimAddHard, holderStatus, priceOf, searchItems, slotTime,
   type Claim, type Item, type Store,
@@ -80,9 +82,9 @@ export function ClaimAddItems({ claim, shop, busy, open, onOpenChange, onAdd, on
           <button type="button" disabled={busy} onClick={() => void create()}>
             ＋「{name}」を新規追加
           </button>
-          <input type="number" min={0} inputMode="numeric" enterKeyHint="done"
+          <input type="text" inputMode="text" pattern="-?[0-9]*" autoComplete="off" enterKeyHint="done"
             placeholder="価格" aria-label="価格（任意）" value={priceRaw}
-            onChange={(e) => setPriceRaw(e.target.value)}
+            onChange={(e) => { if (isPriceDraft(e.target.value)) setPriceRaw(e.target.value); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }} />
         </div>
       ) : null}
@@ -91,7 +93,7 @@ export function ClaimAddItems({ claim, shop, busy, open, onOpenChange, onAdd, on
           <li key={it.id}>
             <button type="button" disabled={!!hard || busy} onClick={() => pick(it, soft)}>
               <span className="n">{it.name?.trim() || "無題"}</span>
-              <span className="p">{it.price != null ? `¥${it.price.toLocaleString("ja-JP")}` : ""}</span>
+              <span className="p">{it.price != null ? <Money of={it.price} /> : ""}</span>
               <span className="s">{statusLbl(it, hard, soft)}</span>
             </button>
           </li>

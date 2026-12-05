@@ -196,7 +196,6 @@ function parseItem(raw: unknown, path: string, keyFromPath?: string): ValidItem 
     if (o.price != null && (typeof o.price !== "number" || !Number.isFinite(o.price))) {
       throw bad(400, `${path}.price must be a number or null`, { code: "validation" });
     }
-    if (typeof o.price === "number" && o.price < 0) throw bad(400, `${path}.price must be ≥ 0`, { code: "validation" });
     fields.price = priceOf(o.price);
   }
   if ("note" in o) {

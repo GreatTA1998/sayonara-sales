@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { t, useLang } from "@/lib/lang";
+import { Money } from "@/components/money";
 import { byPrice, type PriceDir } from "@/lib/sale";
 import "./photo-layout.css";
 import { PLATFORMS, canonPlatform, platformOpts, type Platform } from "@/lib/platforms";
@@ -127,8 +128,6 @@ export function ListingTools({
   );
 }
 
-export const money = (p: number | null) => (p == null ? "要相談" : `¥${p.toLocaleString()}`);
-
 function labelName(name: string) {
   const t = (name || "").trim();
   return t || "無題";
@@ -169,7 +168,7 @@ function PhotoCard({
       </div>
       {!dense && (
         <div className="xmeta">
-          <div className="xprice">{money(item.price)}</div>
+          <div className="xprice"><Money of={item.price} /></div>
           <div className={`xname${!item.name?.trim() ? " empty" : ""}`}>{name}</div>
         </div>
       )}
@@ -189,7 +188,7 @@ function TextTile({
     <button type="button" disabled={disabled} aria-label={name} onClick={onClick}
       className={`xtxt${dense ? " dense" : ""}${later ? " later" : ""}${cls}`}
       data-after={item.after || undefined}>
-      {!dense && <span className="xprice">{money(item.price)}</span>}
+      {!dense && <span className="xprice"><Money of={item.price} /></span>}
       <span className={`xname${!item.name?.trim() ? " empty" : ""}`}>{name}</span>
     </button>
   );
