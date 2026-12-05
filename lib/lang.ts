@@ -79,7 +79,6 @@ const S: Record<string, [string, string]> = {
   "poster.print": ["セブン‐イレブンの「かんたんnetprint」アプリなどで、コンビニ印刷できます。", "You can print it at a convenience store, e.g. with 7-Eleven's netprint app."],
   "poster.none": ["写真付きの受付中の品がありません。", "No open items with photos yet."],
   "poster.fail": ["ポスターを作れませんでした。", "Couldn't make the poster."],
-  "claim.manage": ["出品を管理", "Manage listings"],
   "splash.msg": ["この日本語のサイトを翻訳しますか？", "Translate this Japanese website?"],
   "splash.yes": ["はい", "Yes"],
   "splash.stay": ["日本語のまま", "Stay in Japanese"],

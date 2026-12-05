@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Money } from "@/components/money";
 import { money } from "@/lib/money";
@@ -17,7 +16,7 @@ import { isJa, t, useLang } from "@/lib/lang";
 import { PLATFORMS, buyerField, isEmail, type Platform } from "@/lib/platforms";
 import { notifyLine, notifyOwnerRequest } from "@/lib/notify";
 import {
-  adminPath, applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
+  applyLineSession, getId, getLineUid, getName, openShop, pushBuy, subscribeAuth,
 } from "@/lib/shop";
 import {
   BUYER_NOTE_MAX, bookableDays, cartAfter, cartDiscount, cartItems, cartRule, cartTotal, itemFlags, shopContact, shopItemOff,
@@ -142,7 +141,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
   const barMove = !left ? "" : isJa(lang) ? (left > 1 ? `退去まで${left - 1}日` : "今日退去") : left === 1 ? "Out today" : `Out in ${left - 1} day${left === 2 ? "" : "s"}`;
   const loggedIn = !!(knownName || lineUid);
   const hardLine = !!lineUid;
-  /** Own shop (ownerUid / soft pointer / LINE uid) → 出品を管理. */
+  /** Own shop (ownerUid / soft pointer / LINE uid). */
   const isMine = ownedId === shop || myShop === shop
     || (!!lineUid && state?.ownerLineUid === lineUid);
   const contactVal = lineName.trim();
@@ -408,11 +407,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
           ) : <span className="ext-link">{otherUrl}</span>) : null}
         </p>
       ) : null}
-      {isMine && !embed && (
-        <div className="claim-banner">
-          <Link className="cta go" href={adminPath(shop)} prefetch>{t("claim.manage", lang)}</Link>
-        </div>
-      )}
       {err && !checkout && !open && <div className="err">{err}</div>}
       {gridItems.length > 0 && (
         <ListingTools dir={priceDir} onDir={setPriceDir} dense={dense} onDense={setDense}
