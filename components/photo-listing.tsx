@@ -99,6 +99,14 @@ export function PlatformSeg({ lang, label, value, onPick, order = PLATFORMS }: {
   );
 }
 
+export function LayoutSeg({ dense, onDense }: { dense: boolean; onDense: (on: boolean) => void }) {
+  const lang = useLang();
+  return (
+    <Seg label={t("sort.layout", lang)} value={dense ? "1" : "0"} onPick={(v) => onDense(v === "1")}
+      opts={[["0", <DensIco />, t("sort.spacious", lang)], ["1", <DensIco dense />, t("sort.dense", lang)]]} />
+  );
+}
+
 export function ListingTools({
   dir, onDir, dense, onDense, showSold, onShowSold, showReserved, onShowReserved,
 }: {
@@ -110,8 +118,7 @@ export function ListingTools({
   const lang = useLang();
   return (
     <div className="psort-row">
-      <Seg label={t("sort.layout", lang)} value={dense ? "1" : "0"} onPick={(v) => onDense(v === "1")}
-        opts={[["0", <DensIco />, t("sort.spacious", lang)], ["1", <DensIco dense />, t("sort.dense", lang)]]} />
+      <LayoutSeg dense={dense} onDense={onDense} />
       <Seg label={t("sort.price", lang)} value={dir} onPick={(v) => onDir(v as PriceDir)}
         opts={[["asc", t("sort.asc", lang)], ["desc", t("sort.desc", lang)]]} />
       <div className="sold-togs">
