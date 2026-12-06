@@ -790,7 +790,8 @@ export default function ShopAdminView({ shop, name }: Props) {
     }
   }
 
-  function onPicPointerUp() {
+  function onPicPointerUp(e: PtrEv<HTMLDivElement>) {
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     const d = dragRef.current;
     dragRef.current = null;
     setDragFrom(null);
