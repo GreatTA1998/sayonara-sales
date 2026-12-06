@@ -392,7 +392,6 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
         </span>
       </header>
       {state.bio ? <p className="hint bio">{state.bio}</p> : null}
-      {muxId ? <TourPlayer id={muxId} /> : null}
       {(craigslist || facebookUrl || otherUrl || rule) ? (
         <p className="ext-links">
           {rule ? <span className="ask">{rule}</span> : null}
@@ -419,6 +418,7 @@ export default function ShopBuyerView({ shop, embed, onReady }: Props) {
       <Listings items={listItems} dense={dense}
         onSelect={(it) => { setErr(null); setOpenId(it.id); }}
         classNameFor={(item) => `${pickedItems.some((i) => i.id === item.id) ? "on" : ""}${item.sold ? " sold" : item.taken ? " booked" : item.reqN ? " req" : ""}`.trim()} />
+      {muxId ? <TourPlayer id={muxId} /> : null}
       {open && !checkout && (
         <div className="mask drawer" role="dialog" aria-modal="true" aria-label={open.name} {...detailMask}>
           <div className="sheet drawer" onClick={(e) => e.stopPropagation()}>
