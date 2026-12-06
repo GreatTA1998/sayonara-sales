@@ -13,7 +13,7 @@ const PRICE_DIR_KEY = "ss-price-dir";
 const DENSE_KEY = "ss-dense";
 /** Picked-up 引取済 — hide by default. */
 const SHOW_SOLD_KEY = "ss-show-sold";
-/** Reserved 予約済 (booked, not yet picked up) — hide by default. */
+/** Reserved 予約済 (booked, not yet picked up) — show by default. */
 const SHOW_RESERVED_KEY = "ss-show-reserved";
 
 export const isSold = (i: { sold?: boolean }) => !!i.sold;
@@ -60,7 +60,7 @@ export function useShowSold(): [boolean, (on: boolean) => void] {
 }
 
 export function useShowReserved(): [boolean, (on: boolean) => void] {
-  const [v, set] = useLS(SHOW_RESERVED_KEY, "0");
+  const [v, set] = useLS(SHOW_RESERVED_KEY, "1");
   return [v === "1", (on) => set(on ? "1" : "0")];
 }
 
