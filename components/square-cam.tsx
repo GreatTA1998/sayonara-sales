@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useBodyScrollLock } from "@/components/snack";
 import PhotoGroup, { type GroupOut, type Shot } from "@/components/photo-group";
-import { compressImage } from "@/lib/compress";
+import { compressImage, encodeCanvas } from "@/lib/compress";
 import { t, useLang } from "@/lib/lang";
 
 type Props = {
@@ -18,7 +18,6 @@ type Props = {
 };
 
 const MAX = 1600;
-const Q = 0.82;
 
 function secureOk() {
   if (typeof window === "undefined") return false;
@@ -55,9 +54,7 @@ function fakeStream(): MediaStream {
 }
 
 async function encodeSquare(canvas: HTMLCanvasElement, stem: string): Promise<File> {
-  const blob = await new Promise<Blob | null>((res) => {
-    canvas.toBlob(res, "image/webp", Q);
-  }).then(async (b) => b && b.size > 0 ? b : new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", Q)));
+  const blob = await encodeCanvas(canvas);
   if (!blob) throw new Error("キャプチャ失敗");
   const ext = blob.type === "image/webp" ? "webp" : "jpg";
   return new File([blob], `${stem}-${Date.now()}.${ext}`, { type: blob.type, lastModified: Date.now() });
