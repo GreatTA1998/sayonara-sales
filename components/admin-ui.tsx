@@ -54,6 +54,17 @@ type ContactMode = "email" | "facebook" | "line" | "jimoty" | "phone" | "other";
 const itemLabel = (it?: Item | null) => it?.name?.trim() || "無題";
 const isRemote = (u: string) => /^https?:\/\//i.test(u);
 type PicStatus = "uploading" | "error";
+/** Retry network errors, timeouts, 429 and 5xx (not other 4xx) with 0.8s / 1.6s backoff. */
+async function retry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      const s = (e as { status?: number }).status;
+      if (i >= 2 || (s && s < 500 && s !== 429)) throw e;
+      await new Promise((r) => setTimeout(r, 800 * 2 ** i));
+    }
+  }
+}
+
 /** In-flight uploads only — listing rows come from onSnapshot. */
 type PicJob = { file: File; itemId: string; busy?: boolean };
 function claimItems(c: Claim, all: Item[]) {
@@ -542,9 +553,11 @@ export default function ShopAdminView({ shop, name }: Props) {
     const fd = new FormData();
     fd.set("file", compressed);
     if (itemId) fd.set("itemId", itemId);
-    const res = await fetch(`/api/admin/upload?shop=${encodeURIComponent(shop)}`, { method: "POST", body: fd });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "アップロードに失敗しました");
+    const res = await fetch(`/api/admin/upload?shop=${encodeURIComponent(shop)}`, {
+      method: "POST", body: fd, signal: AbortSignal.timeout(60_000),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(body.error || (res.status === 413 ? "写真が大きすぎます" : "アップロードに失敗しました")), { status: res.status });
     return body as { url?: string; itemId?: string };
   }
 
@@ -562,11 +575,11 @@ export default function ShopAdminView({ shop, name }: Props) {
     setPicStatus(local, "uploading");
     setErr(null);
     try {
-      const up = await postUpload(job.file, job.itemId);
+      const up = await retry(() => postUpload(job.file, job.itemId));
       const remote = String(up.url || "");
       if (!remote) throw new Error("アップロードに失敗しました");
       if (!picJobs.current[local]) return;
-      await adminAct(shop, { action: "edit", id: job.itemId, appendPhoto: remote });
+      await retry(() => adminAct(shop, { action: "edit", id: job.itemId, appendPhoto: remote }));
       clearPicLocal(local, job.itemId);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "アップロードに失敗しました";
@@ -592,16 +605,19 @@ export default function ShopAdminView({ shop, name }: Props) {
   /** One empty listing per group (written first, in order); then each group uploads its photos. */
   async function addGroups(groups: { files: File[]; name: string; price: number | null }[]) {
     setErr(null);
+    const todo: [string, File[]][] = [];
     for (const { files, name, price } of groups) {
       const id = uid("i");
       try {
         await adminAct(shop, { action: "add", id, name: name.trim(), price, photos: [] });
-        void queueAppend(id, files);
+        todo.push([id, files]);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "失敗しました";
         setErr(msg); show(msg, "err");
       }
     }
+    // 3 lanes: listings upload in parallel, photos within one stay in order (cover first); more chokes phones.
+    await Promise.all([0, 1, 2].map(async () => { for (let g; (g = todo.shift()); ) await queueAppend(...g); }));
   }
 
   function retryPic(local: string) {
