@@ -32,6 +32,7 @@ import {
 import { SITE_URL } from "@/lib/site";
 import { posterModel } from "@/lib/poster";
 import { PosterSheet } from "@/components/poster-sheet";
+import { RecapSheet } from "@/components/recap/recap-sheet";
 import { planPromotion, waitersFromCancelled, type Waiter } from "@/lib/waitlist";
 
 type Item = PhotoItem & { claimId?: string | null; note?: string; paused?: boolean; availableAfter?: string; jimoty?: boolean };
@@ -165,6 +166,7 @@ export default function ShopAdminView({ shop, name }: Props) {
   const [ownOpen, setOwnOpen] = useState(false);
   const [tipsCopied, setTipsCopied] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [ownBusy, setOwnBusy] = useState(false);
   const [camOpen, setCamOpen] = useState(false);
   const [camItemId, setCamItemId] = useState<string | null>(null);
@@ -1031,6 +1033,13 @@ export default function ShopAdminView({ shop, name }: Props) {
         </div>
       )}
 
+      {data && (
+        <button type="button" className="recap-ban" onClick={() => setRecapOpen(true)}>
+          {t("recap.ban", lang)}
+          <small>{t("recap.banSub", lang)}</small>
+        </button>
+      )}
+
       {err && <div className="err">{err}</div>}
       {!data && !err && <p className="text-sm text-muted pad">読み込み中…</p>}
 
@@ -1345,6 +1354,11 @@ export default function ShopAdminView({ shop, name }: Props) {
       {posterOpen && (
         <PosterSheet url={`${SITE_URL}/s/${shop}`} until={pickupTo} items={flagged} today={tokyoYmd()} shop={shop}
           onClose={() => setPosterOpen(false)} onDone={show} />
+      )}
+
+      {recapOpen && data && (
+        <RecapSheet items={data.items} claims={data.claims} onClose={() => setRecapOpen(false)}
+          onCopied={(msg) => show(msg)} />
       )}
 
       {claimOpen && (

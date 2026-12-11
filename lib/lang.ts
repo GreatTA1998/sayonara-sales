@@ -124,6 +124,21 @@ const S: Record<string, [string, string]> = {
   "cmt.auth": ["ログイン状態を確認できませんでした。再読み込みしてからどうぞ", "Couldn't confirm sign-in. Reload and try again."],
   "cmt.net": ["通信できませんでした。接続を確認して再試行してください", "Network error. Check your connection and try again."],
   "cmt.load": ["コメントを読み込めませんでした", "Couldn't load comments"],
+  "recap.ban": ["セールの振り返りを見る", "See your sale recap"],
+  "recap.banSub": ["来てくれた人・売れた合計など", "People, totals, and more"],
+  "recap.title": ["セールの振り返り", "Sale Recap"],
+  "recap.people": ["来てくれた人", "People who came"],
+  "recap.avg": ["1回あたりの平均点数", "Avg items per request"],
+  "recap.sold": ["売れた合計", "Total sold"],
+  "recap.home": ["新しい家を見つけた品", "Items that found a home"],
+  "recap.homeN": ["{sold}/{total}点", "{sold}/{total} items"],
+  "recap.v1": ["ポスター", "Poster"],
+  "recap.v2": ["ストーリー", "Stories"],
+  "recap.v3": ["ウォール", "Wall"],
+  "recap.share": ["シェア用コピー", "Copy to share"],
+  "recap.copied": ["コピーしました", "Copied"],
+  "recap.close": ["閉じる", "Close"],
+  "recap.tap": ["タップで次へ", "Tap for next"],
 };
 
 export function detectBrowserLang(): string {

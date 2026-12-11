@@ -25,7 +25,8 @@
     "test:shop-builder": "npx firebase-tools emulators:exec --only firestore,auth --project demo-sayonara \"tsx scripts/shop-builder.contract.test.ts\"",
     "test:waitlist": "tsx scripts/waitlist.test.ts",
     "test:poster": "tsx scripts/poster.test.ts",
-    "test": "npm run test:line && npm run test:slots && npm run test:cart && npm run test:cal && npm run test:prospect && npm run test:claim-items && npm run test:claim-move && npm run test:waitlist && npm run test:poster && npm run test:shop-builder-spec && npm run test:rules && npm run test:shop-builder"
+    "test:recap": "tsx scripts/recap.test.ts",
+    "test": "npm run test:line && npm run test:slots && npm run test:cart && npm run test:cal && npm run test:prospect && npm run test:claim-items && npm run test:claim-move && npm run test:waitlist && npm run test:poster && npm run test:recap && npm run test:shop-builder-spec && npm run test:rules && npm run test:shop-builder"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
