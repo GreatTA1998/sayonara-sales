@@ -19,9 +19,9 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           git fetch -q origin "$BASE"
-          rc=0; out=$(python3 scripts/net-loc.py "origin/$BASE" --check 2>&1) || rc=$?
+          rc=0; out=$(python3 scripts/net-loc.py "origin/$BASE" --check 2>err.txt) || rc=$?
           body=$(printf '<!-- net-loc -->\nNet LOC vs `%s` (owned code; lockfiles and generated files excluded):\n```\n%s\n```\n%s' \
-            "$BASE" "$out" "$([ $rc -eq 0 ] && echo 'check: pass' || echo 'check: fail — production net > 0; add the `loc-ok` label if intended')")
+            "$BASE" "$out" "$([ $rc -eq 0 ] && echo 'check: pass' || echo "check: fail — $(cat err.txt); add the \`loc-ok\` label if intended")")
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq '.[] | select(.body | startswith("<!-- net-loc -->")) | .id' | head -1)
           if [ -n "$id" ]; then
