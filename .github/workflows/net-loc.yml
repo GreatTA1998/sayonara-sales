@@ -1,0 +1,32 @@
+# Net LOC of owned code vs the PR base. Fails when production net > 0 unless labeled loc-ok.
+name: net-loc
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  net-loc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch -q origin "$BASE"
+          rc=0; out=$(python3 scripts/net-loc.py "origin/$BASE" --check 2>&1) || rc=$?
+          body=$(printf '<!-- net-loc -->\nNet LOC vs `%s` (owned code; lockfiles and generated files excluded):\n```\n%s\n```\n%s' \
+            "$BASE" "$out" "$([ $rc -eq 0 ] && echo 'check: pass' || echo 'check: fail — production net > 0; add the `loc-ok` label if intended')")
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- net-loc -->")) | .id' | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null
+          fi
+          exit $rc
