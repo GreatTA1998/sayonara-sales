@@ -1,0 +1,12 @@
+{
+  "base": "origin/beta",
+  "exclude": [
+    "**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock",
+    "**/npm-shrinkwrap.json", "**/Cargo.lock", "**/go.sum", "**/poetry.lock",
+    "**/Pipfile.lock", "**/composer.lock", "**/Gemfile.lock",
+    "**/dist/**", "**/build/**", "**/.next/**", "**/out/**", "**/coverage/**",
+    "**/generated/**", "**/*.min.js", "**/*.min.css", "**/*.map",
+    "**/gradle/wrapper/gradle-wrapper.jar",
+    "**/next-env.d.ts"
+  ]
+}
